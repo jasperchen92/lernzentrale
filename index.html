@@ -64,7 +64,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5
 .frage{font:700 clamp(21px,2.8vw,28px)/1.25 "Libre Franklin",system-ui,sans-serif;letter-spacing:-.01em;margin:8px 0 20px;overflow-wrap:break-word}
 .opts{display:grid;gap:10px}
 .opt{font:inherit;color:inherit;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;min-height:52px;cursor:pointer}
-.opt.ok{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}.opt.no{border-color:var(--pink);box-shadow:inset 0 0 0 2px var(--pink)}
+button[aria-pressed=true].alt{border-color:var(--pink)}.opt.ok{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}.opt.no{border-color:var(--pink);box-shadow:inset 0 0 0 2px var(--pink)}
 textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
 .go,.alt{font:inherit;font-weight:600;border-radius:10px;padding:10px 20px;min-height:46px;cursor:pointer;border:1.5px solid var(--ink)}
 .go{background:var(--ink);color:var(--bg)}.alt{background:transparent;color:inherit;border-color:var(--line)}
@@ -141,7 +141,17 @@ const drawExam=()=>{$('ex').hidden=!exam;if(exam){$('nx').textContent=Math.max(0
 // Ohne Wahl gilt die Einstellung des Geräts. Offline-Lernseiten bekommen den Modus beim Öffnen über data-theme mit.
 const root=document.documentElement,dunkel=matchMedia('(prefers-color-scheme:dark)');
 const mode=()=>LS.get('lz-mode',null)||root.dataset.theme||(dunkel.matches?'dark':'light');
-const LCSS='<style>.top{background:var(--pane);color:var(--ink)}.top .sub{color:var(--mute)}.chips a{color:var(--ink);border-color:var(--line)}</style>';
+const LCSS='<style>.top{background:var(--pane);color:var(--ink)}.top .sub{color:var(--mute)}.chips a{color:var(--ink);border-color:var(--line)}#mkbtn,#exbtn{display:none!important}::highlight(lz){background-color:color-mix(in srgb,#e3a33b 45%,transparent)}.mklist{list-style:none;padding:0}.mklist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.mklist .k{font-size:13px;color:var(--mute)}.mklist button{border:1px solid var(--line);background:none;color:inherit;font:inherit;border-radius:8px;min-height:44px;padding:6px 10px}#lzbar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));display:none;gap:4px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px;box-shadow:0 6px 20px rgba(20,10,40,.3);white-space:nowrap;user-select:none;-webkit-user-select:none}#lzbar.on{display:flex}#lzbar button{font:600 16px system-ui,sans-serif;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:8px 14px}#lzbar button+button{border-left:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:0 10px 10px 0}#lzbar [hidden]{display:none}#lzbar span:not(:empty){padding:10px 16px;font:600 16px system-ui,sans-serif}</style>',LJS="// Läuft in jeder offline geöffneten Lernseite (Einheit = U). Leiste „Als wichtig markieren / Kopieren“.\n// Ab Einheit 4 nutzt sie den Markier-Code der Seite, Einheit 1–3 bekommen hier einen eigenen. Speicher immer localStorage fa-gyn-eU-marks.\n{\nconst K='fa-gyn-e'+U+'-marks',g=i=>document.getElementById(i),eigen=!g('mkbtn');\nconst read=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},write=m=>{try{localStorage.setItem(K,JSON.stringify(m));return true}catch(e){return false}};\nconst E=(n,p,...k)=>{const e=Object.assign(document.createElement(n),p);e.append(...k);return e};\nconst norm=s=>s.replace(/\\s+/g,' ');\n// Markierungen über mehrere Absätze und Fettdruck hinweg hervorheben, ohne den Text zu verändern\nfunction hell(){\n  if(!window.Highlight||!CSS.highlights)return;const root=document.querySelector('.text'),H=new Highlight();let t='';const pos=[];\n  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;\n  while(n=w.nextNode()){if(n.parentNode.closest('script,style,#marks'))continue;for(let i=0;i<n.data.length;i++)if(!/\\s/.test(n.data[i])){t+=n.data[i];pos.push(n,i)}}\n  for(const[id,m]of Object.entries(read())){if(m.kind!=='text'||document.querySelector('mark.mk[data-id=\"'+id+'\"]'))continue;\n    const s=m.text.replace(/\\s/g,'');let i=-1;if(!s)continue;\n    const h=[...root.querySelectorAll('h2')].find(x=>x.textContent===m.sec);\n    if(h){const a=pos.findIndex((x,j)=>j%2===0&&h.contains(x));if(a>=0)i=t.indexOf(s,a/2)}\n    if(i<0)i=t.indexOf(s);if(i<0)continue;const r=document.createRange(),e=i+s.length-1;r.setStart(pos[2*i],pos[2*i+1]);r.setEnd(pos[2*e],pos[2*e+1]+1);H.add(r)}\n  CSS.highlights.set('lz',H)}\nfunction liste(){\n  if(!eigen)return;const m=read(),ids=Object.keys(m).sort((a,b)=>(m[b].at||'').localeCompare(m[a].at||''));\n  g('mklist').replaceChildren(...(ids.length?ids.map(id=>E('li',{},E('div',{},E('div',{className:'k',textContent:m[id].sec||''}),m[id].text),E('button',{type:'button',textContent:'entfernen',onclick(){const x=read();delete x[id];write(x);neu()}}))):[E('li',{},'Noch nichts markiert.')]))}\nconst neu=()=>{liste();hell()};\nif(eigen){const s=E('section',{id:'marks'},E('h2',{textContent:'★ Deine Markierungen'}),E('p',{textContent:'Wähle Text aus und tippe auf „Als wichtig markieren“.'}),E('p',{id:'mkstate'}),E('ul',{id:'mklist',className:'mklist'}));document.querySelector('.text').append(s);\n  document.querySelector('.chips')?.append(E('a',{href:'#marks',textContent:'★ Markiert'}))}\ng('mkstate').textContent='Gespeichert auf diesem Gerät. Mit dem Lernstand gehen deine Markierungen an Claude.';\nconst mb=E('button',{type:'button',textContent:'★ Als wichtig markieren'}),cb=E('button',{type:'button',textContent:'Kopieren'}),info=E('span',{}),bar=E('div',{id:'lzbar'},mb,cb,info);info.setAttribute('role','status');document.body.append(bar);\nlet txt='',roh='',sec='',ruhe=0;\nconst zeig=t=>{info.textContent=t;mb.hidden=cb.hidden=true;bar.classList.add('on');ruhe=Date.now()+1600;setTimeout(()=>{if(Date.now()>=ruhe-50){info.textContent='';bar.classList.remove('on')}},1650)};\nfunction wahl(){\n  const s=getSelection();if(Date.now()<ruhe)return;\n  const e=s&&!s.isCollapsed&&s.rangeCount&&s.anchorNode,a=e&&(e.nodeType===1?e:e.parentElement);\n  roh=e?String(s).trim():'';if(roh.length<2||a.closest('#cq,#fz,#lzbar,input,textarea')){bar.classList.remove('on');return}\n  txt=norm(roh).trim().slice(0,1500);const c=a.closest('.text section');sec=c?.querySelector('h2')?.textContent||c?.id||'';\n  mb.hidden=!c||c.id==='marks'||roh.length<3;cb.hidden=false;info.textContent='';bar.classList.add('on')}\nlet tm;document.addEventListener('selectionchange',()=>{clearTimeout(tm);tm=setTimeout(wahl,280)});\nfor(const b of[mb,cb]){b.addEventListener('mousedown',e=>e.preventDefault())}\nmb.onclick=()=>{\n  const vor=Object.keys(read()).length;\n  if(eigen){const m=read();m['t_'+Date.now()]={unit:U,at:new Date().toISOString(),kind:'text',text:txt,sec};write(m);getSelection().removeAllRanges()}\n  else{const alt=read(),t=txt;g('mkbtn').click();\n    // Die Seite kürzt auf 400 Zeichen: vollen Text daneben ablegen, der Export setzt ihn ein\n    if(t.length>400)for(const i in read())if(!alt[i])try{const l=JSON.parse(localStorage.getItem('lz-marktext'))||{};l[i]=t;localStorage.setItem('lz-marktext',JSON.stringify(l))}catch(e){}}\n  const ok=Object.keys(read()).length>vor;neu();zeig(ok?'Als wichtig gespeichert':'Speichern hat nicht geklappt')};\ncb.onclick=async()=>{let ok=false;const t=roh;try{ok=document.execCommand('copy')}catch(e){}if(!ok)for(const w of[window,parent]){try{await w.navigator.clipboard.writeText(t);ok=true;break}catch(e){}}\n  zeig(ok?'Kopiert':'Kopieren wurde vom Gerät abgelehnt')};\ng('mklist').addEventListener('click',()=>setTimeout(hell));neu();\n}\n";
+// ---------- Markierungen ----------
+// Je Einheit in localStorage fa-gyn-eN-marks {id:{unit,at,kind:text|card|frage,text,sec,key}}, gleiche Form wie „marks“ der Lernseiten.
+// Export: marks/eNN_<gerät> {nr,dev,marks,at} ersetzt immer den ganzen Stand dieses Geräts, daher keine Dopplungen und Entferntes verschwindet.
+const mkRead=nr=>LS.get('fa-gyn-e'+nr+'-marks',{})||{};
+const mkAlle=()=>{const o={};for(const t of tage||[]){const m=mkRead(t.nr);if(Object.keys(m).length||LS.get('lz-marks-sent',{})[t.id])o[t.id]=m}return o};
+const mkIds=o=>Object.fromEntries(Object.entries(o).map(([u,m])=>[u,Object.keys(m).sort().join()]));
+const mkOffen=()=>{const a=mkIds(mkAlle()),b=LS.get('lz-marks-sent',{});let n=0;for(const u in a){const x=new Set(a[u].split(',').filter(Boolean)),y=new Set((b[u]||'').split(',').filter(Boolean));for(const i of x)if(!y.has(i))n++;for(const i of y)if(!x.has(i))n++}return n};
+let mlayers={};
+const mknopf=c=>{if(!OFF)return null;const an=!!mkRead(+c.u.slice(1))['c_'+c.k],b=btn('alt',an?'★ Gemerkt':'☆ Merken',()=>merken(c,b));b.setAttribute('aria-pressed',an);return b};
+function merken(c,b){const nr=+c.u.slice(1),m=mkRead(nr),id='c_'+c.k;if(m[id])delete m[id];else m[id]={unit:nr,at:iso(),kind:'card',key:c.k,text:c.a+': '+c.b,sec:fragen[c.u]?.sets?.[c.s]?.n||'Zufallstrainer'};LS.set('fa-gyn-e'+nr+'-marks',m);b.setAttribute('aria-pressed',!!m[id]);b.textContent=m[id]?'★ Gemerkt':'☆ Merken';sync()}
 function drawMode(){const m=mode(),t=m==='dark'?'Tag':'Nacht';for(const b of[$('mo'),...document.querySelectorAll('.mo')]){b.textContent=t;b.setAttribute('aria-label',t+'modus einschalten')}
   const d=document.querySelector('#less iframe')?.contentDocument?.documentElement;if(d)d.dataset.theme=m}
 function setMode(){const m=mode()==='dark'?'light':'dark';LS.set('lz-mode',m);root.dataset.mode=m;drawMode()}
@@ -158,8 +168,8 @@ function link(e,t,hash){
   if(OFF){e.href='#';e.onclick=v=>{v.preventDefault();lesson(t,hash)}}
   else{e.href=safe(t.url)+hash;e.target='_blank';e.rel='noopener'}return e}
 function lesson(t,hash){
-  const u=URL.createObjectURL(new Blob([lekt[t.id].replace(/<html[^>]*>/,'<html lang="de" data-theme="'+mode()+'">').replace('</head>',()=>LCSS+'</head>')],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
-  const box=el('div');box.id='less';const mb=btn('alt mo','',()=>setMode());box.append(el('div','lb',btn('go','Zurück zur Übersicht',()=>{box.remove();URL.revokeObjectURL(u)}),mb),fr);document.body.append(box);drawMode()}
+  const u=URL.createObjectURL(new Blob([lekt[t.id].replace(/<html[^>]*>/,'<html lang="de" data-theme="'+mode()+'">').replace('</head>',()=>LCSS+'</head>').replace(/<\/body>(?![\s\S]*<\/body>)|$/,m=>'<script>{const U='+t.nr+';'+LJS+'}</'+'script>'+m)],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
+  const box=el('div');box.id='less';const mb=btn('alt mo','',()=>setMode());box.append(el('div','lb',btn('go','Zurück zur Übersicht',()=>{box.remove();URL.revokeObjectURL(u);sync()}),mb),fr);document.body.append(box);drawMode()}
 function row(t){
   const d=isDone(t),u=has(t),li=el('li',d?'done':u?'ready':'open'),b=el('div'),a=el(u?'a':'span','t',t.thema);
   if(u)link(a,t,'');
@@ -237,7 +247,7 @@ async function flush(){
 let fail=false;
 function sync(){
   const n=Object.values(LS.get('lz-dirty',{})).reduce((a,b)=>a+b,0),s=Object.keys(LS.get('lz-status',{})).length,w=n+s;
-  $('sync').textContent=OFF?(n?n+(n===1?' Antwort':' Antworten')+' seit der letzten Übertragung an Claude.':'Alle Antworten sind übertragen.'):
+  $('sync').textContent=OFF?(()=>{const k=mkOffen(),p=[n?n+(n===1?' Antwort':' Antworten'):'',k?k+(k===1?' geänderte Markierung':' geänderte Markierungen'):''].filter(Boolean);return p.length?p.join(' und ')+' seit der letzten Übertragung an Claude.':'Alles ist übertragen.'})():
     !w?'Alle Antworten sind gespeichert.':navigator.onLine===false||fail||!db?n+(n===1?' Antwort wartet':' Antworten warten')+' auf diesem Gerät und '+(n===1?'wird':'werden')+' übertragen, sobald wieder Internet da ist.':'Wird gespeichert …'}
 addEventListener('online',flush);addEventListener('offline',sync);document.addEventListener('visibilitychange',flush);setInterval(()=>{if(Object.keys(LS.get('lz-dirty',{})).length||Object.keys(LS.get('lz-status',{})).length)flush()},30000);
 
@@ -297,12 +307,12 @@ function next(focus){
 const fb=()=>{const d=el('div','fb');d.id='fb';return d};
 function show(title,text,c,...more){
   const n=btn('go','Nächste Frage',()=>next(true));
-  $('fb').replaceChildren(el('p','',title),...(text?[el('p','',text)]:[]),el('p','','Richtig ist: ',el('b','',c.b),c.e?'. '+c.e:''),el('div','rw',n,...more));
+  $('fb').replaceChildren(el('p','',title),...(text?[el('p','',text)]:[]),el('p','','Richtig ist: ',el('b','',c.b),c.e?'. '+c.e:''),el('div','rw',n,mknopf(c),...more));
   n.focus({preventScroll:true});$('fb').scrollIntoView({block:'nearest'})}
 async function free(c,ta,skip){
   if(done)return;const txt=ta.value.trim();if(!skip&&!txt){ta.focus();return}done=true;ta.readOnly=true;
   if(skip){record(c,false);show('So lautet die Antwort.','',c);return}
-  const self=t=>{$('fb').replaceChildren(el('p','','Vergleiche selbst'),...(t?[el('p','',t)]:[]),el('p','','Richtig ist: ',el('b','',c.b),c.e?'. '+c.e:''),el('div','rw',btn('go','Hatte ich richtig',()=>{record(c,true);next(true)}),btn('alt','Hatte ich nicht',()=>{record(c,false);next(true)})))};
+  const self=t=>{$('fb').replaceChildren(el('p','','Vergleiche selbst'),...(t?[el('p','',t)]:[]),el('p','','Richtig ist: ',el('b','',c.b),c.e?'. '+c.e:''),el('div','rw',btn('go','Hatte ich richtig',()=>{record(c,true);next(true)}),btn('alt','Hatte ich nicht',()=>{record(c,false);next(true)}),mknopf(c)))};
   if(OFF||navigator.onLine===false){self('Ohne Internet kann Claude deine Antwort nicht bewerten.');return}
   $('fb').replaceChildren(el('p','','Claude vergleicht deine Antwort …'));
   let j;const ab=new AbortController();
@@ -373,12 +383,13 @@ let Z=+LS.get('fa-gyn-fontzoom',1)||1;const zoom=d=>{Z=Math.min(1.6,Math.max(.8,
 $('zm').onclick=()=>zoom(-.1);$('zp').onclick=()=>zoom(.1);
 
 // ---------- Übertragung zwischen Offline-App und Claude ----------
-const exportData=()=>{const m=mine(),st={};for(const u in m)st[u+'_'+DEV]={nr:+u.slice(1),dev:DEV,res:m[u],at:iso()};return{typ:'lernstand',v:1,stand:st,status:LS.get('lz-status',{})}};
+const exportData=()=>{const m=mine(),st={};for(const u in m)st[u+'_'+DEV]={nr:+u.slice(1),dev:DEV,res:m[u],at:iso()};const mk={},lang=LS.get('lz-marktext',{});for(const[u,m]of Object.entries(mkAlle()))mk[u+'_'+DEV]={nr:+u.slice(1),dev:DEV,marks:Object.fromEntries(Object.entries(m).map(([i,x])=>[i,lang[i]?{...x,text:lang[i]}:x])),at:iso()};return{typ:'lernstand',v:1,stand:st,status:LS.get('lz-status',{}),marks:mk}};
 async function importStand(text){
   const x=JSON.parse(text);if(x.typ!=='lernstand')throw Error('Das ist kein Lernstand.');
   let n=0;for(const[id,d]of Object.entries(x.stand)){if(!/^e\d\d_off[a-z0-9]+$/.test(id)||!d.res)continue;if((layers[id]?.at||'')>=d.at)continue;await limit(db.doc('stand/'+id).set(d),12000);n+=Object.keys(d.res).length}
   for(const[id,s]of Object.entries(x.status))if(/^e\d\d$/.test(id)&&(s.at||'')>(rstatus[id]?.at||''))await limit(db.doc('status/'+id).set({done:!!s.done,at:s.at}),12000);
-  return n}
+  let k=0;for(const[id,d]of Object.entries(x.marks||{})){if(!/^e\d\d_off[a-z0-9]+$/.test(id)||!d.marks)continue;if((mlayers[id]?.at||'')>=d.at)continue;await limit(db.doc('marks/'+id).set(d),12000);k+=Object.keys(d.marks).length}
+  return n+(n===1?' Antwort':' Antworten')+(x.marks?' und '+k+(k===1?' Markierung':' Markierungen'):'')}
 async function makePack(){
   const p={typ:'paket',v:1,at:iso(),exam,tage,status:rstatus,stand:layers,fragen:{},lektionen:{},faelle:{}};
   for(const t of tage.filter(has)){const[a,b,c]=await Promise.all([fetch('fragen/'+t.id+'.json'),fetch('lektionen/'+t.id+'.txt'),fetch('faelle/'+t.id+'.json')]);if(c.ok)p.faelle[t.id]=(await c.json()).faelle;if(a.ok)p.fragen[t.id]=await a.json();if(b.ok)p.lektionen[t.id]=await b.text()}
@@ -401,7 +412,7 @@ if(TRANSFER&&!OFF){$('transfer').hidden=false;
     catch(e){o.textContent='Das Paket konnte nicht erstellt werden: '+(e.message||'')+' Klappe den Bereich zu und wieder auf.'}};
   const l=el('a','','Offline-App öffnen');l.href='https://jasperchen92.github.io/lernzentrale/';l.target='_blank';l.rel='noopener';
   $('transfer').append(el('summary','','Offline-App'),el('p','','Hole hier das aktuelle Lernpaket und lies es in der Offline-App ein. ',l),el('div','rw',save,copy),o,
-    el('p','','Nach dem Lernen ohne Internet fügst du hier den Lernstand aus der App ein:'),...field('Lernstand',async t=>await importStand(t)+' Antworten übernommen.'))}
+    el('p','','Nach dem Lernen ohne Internet fügst du hier den Lernstand aus der App ein:'),...field('Lernstand',async t=>await importStand(t)+' übernommen.'))}
 
 // ---------- Start ----------
 if(OFF){(async()=>{
@@ -410,10 +421,10 @@ if(OFF){(async()=>{
   navigator.storage?.persist?.();
   const had=navigator.serviceWorker?.controller,start=Date.now();navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&Date.now()-start<15000)location.reload()});navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
-  const sent=()=>{LS.set('lz-dirty',{});sync();o.textContent='Übergeben. Füge den Lernstand bei Claude in den Chat ein oder lies ihn in der Lernzentrale unter „Offline-App“ ein.'};
+  const sent=()=>{LS.set('lz-dirty',{});LS.set('lz-marks-sent',mkIds(mkAlle()));sync();o.textContent='Übergeben. Füge den Lernstand bei Claude in den Chat ein oder lies ihn in der Lernzentrale unter „Offline-App“ ein.'};
   const load=async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'};
   $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Neues Lernpaket einlesen (aus der Lernzentrale oder dem Chat mit Claude):'),...field('Lernpaket',load,true),
-    el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}}),navigator.canShare?btn('alt','Als Datei teilen',async()=>{try{const f=new File([JSON.stringify(exportData())],'lernstand-'+iso().slice(0,10)+'.txt',{type:'text/plain'});if(!navigator.canShare({files:[f]}))throw Error();await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')o.textContent='Teilen geht auf diesem Gerät nicht. Nimm „Lernstand kopieren“.'}}):null),o);
+    el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand mit Häkchen, Antworten und Markierungen:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}}),navigator.canShare?btn('alt','Als Datei teilen',async()=>{try{const f=new File([JSON.stringify(exportData())],'lernstand-'+iso().slice(0,10)+'.txt',{type:'text/plain'});if(!navigator.canShare({files:[f]}))throw Error();await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')o.textContent='Teilen geht auf diesem Gerät nicht. Nimm „Lernstand kopieren“.'}}):null),o);
   const setup=()=>{for(const i of['z','top','v-tage','v-zufall','v-faelle','transfer'])$(i).hidden=true;document.querySelector('nav').hidden=true;$('h').textContent='Offline-App einrichten';msg('');
     const box=el('div'),li=(...k)=>el('li','',...k);box.id='setup';
     const home=navigator.standalone===false&&/iP(hone|ad|od)|Mac/.test(navigator.userAgent);
@@ -432,6 +443,7 @@ else(async()=>{
   db.collection('status').limit(200).onSnapshot(s=>{rstatus=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));ok()},err);
   db.collection('trainer').limit(100).onSnapshot(s=>{extra=s.docs.map(d=>d.data()).filter(x=>safe(x.url));draw()},()=>{});
   db.collection('stand').limit(1000).onSnapshot(s=>{layers=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));RES=null;stats()},()=>{});
+  db.collection('marks').limit(1000).onSnapshot(s=>{mlayers=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))},()=>{});
 })();
 }
 
