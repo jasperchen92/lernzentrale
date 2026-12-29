@@ -4,9 +4,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Lernzentrale">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="robots" content="noindex">
+<script>try{const m=JSON.parse(localStorage.getItem("lz-mode"));if(m)document.documentElement.dataset.mode=m}catch(e){}</script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17122a);--ink:light-dark(#241a3a,#ece8f6);--mute:light-dark(#5d5470,#b3abc6);--pink:light-dark(#c2346b,#ff7aa8);--green:light-dark(#23766a,#5fd0bb);--pane:light-dark(#f6f1f8,#221b39);--line:light-dark(#e2d9e8,#3a3052);--on:light-dark(#fff,#17122a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17122a);--ink:light-dark(#241a3a,#ece8f6);--mute:light-dark(#5d5470,#b3abc6);--pink:light-dark(#c2346b,#ff7aa8);--green:light-dark(#23766a,#5fd0bb);--pane:light-dark(#f6f1f8,#221b39);--line:light-dark(#e2d9e8,#3a3052);--on:light-dark(#fff,#17122a);--hd:light-dark(#f6f1f8,#241a3a);--bar:light-dark(#ddd2e6,#4a3d68);--nl:light-dark(#b9abc9,#6a5b8c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light!important}:root[data-mode=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,summary{font-family:"Libre Franklin",system-ui,sans-serif;line-height:1.1;letter-spacing:-.02em;margin:0}
@@ -15,15 +17,15 @@ h2,summary{font-size:26px;font-weight:700}
 p{margin:0}
 .band{padding:clamp(24px,4vw,44px) max(5vw,16px)}header.band{padding-top:max(20px,env(safe-area-inset-top,0px))}
 .wrap{max-width:1040px;margin:0 auto}
-header{background:#241a3a;color:#fff}[hidden]{display:none!important}
-.nums{display:flex;flex-wrap:wrap;gap:8px 32px;margin:18px 0 12px;color:#d3cbe3}
-.nums b{font:700 30px/1.1 "Libre Franklin",sans-serif;color:#fff;margin-right:6px}
-.bar{height:12px;border-radius:9px;background:#4a3d68;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#5fd0bb}
+header{background:var(--hd);color:var(--ink)}[hidden]{display:none!important}
+.nums{display:flex;flex-wrap:wrap;gap:8px 32px;margin:18px 0 12px;color:var(--mute)}
+.nums b{font:700 30px/1.1 "Libre Franklin",sans-serif;color:var(--ink);margin-right:6px}
+.bar{height:12px;border-radius:9px;background:var(--bar);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green)}
 #next{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:24px}
 #next[hidden]{display:none}
 #next span{flex:1 1 260px;font-size:19px}
-#next a{background:#ff7aa8;color:#241a3a;font-weight:600;text-decoration:none;border-radius:10px;padding:11px 20px;min-height:44px}
+#next a{background:var(--pink);color:var(--on);font-weight:600;text-decoration:none;border-radius:10px;padding:11px 20px;min-height:44px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
 input[type=search]{flex:1 1 220px;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;min-height:46px}
 .tools button{font:inherit;color:inherit;cursor:pointer;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;min-height:46px}
@@ -51,8 +53,8 @@ label input:disabled{opacity:.45}
 #msg{color:var(--pink);font-weight:600;margin-bottom:16px}#msg:empty{display:none}
 @media(max-width:560px){li{grid-template-columns:32px minmax(0,1fr) auto;padding-inline:4px;gap:4px 8px}label span,.wait{display:none}label{min-width:44px;justify-content:center}}
 nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
-nav a{color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 18px;min-height:46px;border:1.5px solid #6a5b8c}
-nav a[aria-current]{background:#fff;color:#241a3a;border-color:#fff}
+nav a{color:inherit;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 18px;min-height:46px;border:1.5px solid var(--nl)}
+nav a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tr{font-size:15px;color:var(--mute);text-underline-offset:3px;display:inline-block;padding:4px 0}
 .act{display:flex;align-items:center;gap:16px}
 select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:46px;flex:1 1 240px;max-width:100%}
@@ -73,7 +75,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px
 #gaps b{font-weight:600}
 #z{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;background:var(--bg);border:1.5px solid var(--line);border-radius:12px}
 #z button{font:inherit;font-weight:600;color:inherit;background:none;border:0;min-width:46px;min-height:44px;cursor:pointer}
-#less{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}#less iframe{flex:1;border:0;width:100%}#less button{margin:max(8px,env(safe-area-inset-top,0px)) 12px 8px;align-self:flex-start}
+#less{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}#less iframe{flex:1;border:0;width:100%}#less .lb{display:flex;gap:8px;justify-content:space-between;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px}
 main{padding-bottom:90px}
 .karte{background:var(--pane);border-radius:16px;padding:clamp(18px,3vw,30px);margin-bottom:34px}.karte p{margin:0 0 12px;max-width:72ch}.karte .intro{font-size:18px;white-space:pre-line}
 .ff{font:700 21px/1.3 "Libre Franklin",system-ui,sans-serif;margin:18px 0 14px}.fett{font-weight:700}.eigen{white-space:pre-line;border-bottom:1px solid var(--line);padding-bottom:12px}
@@ -107,7 +109,7 @@ button.fall{font:inherit;font-weight:600;color:inherit;background:none;border:0;
 <div id="v-faelle" hidden></div>
 <details id="transfer" hidden></details>
 </div></main>
-<div id="z"><button id="zm" aria-label="Schrift kleiner">A−</button><button id="zp" aria-label="Schrift größer">A+</button></div>
+<div id="z"><button id="mo"></button><button id="zm" aria-label="Schrift kleiner">A−</button><button id="zp" aria-label="Schrift größer">A+</button></div>
 <script>
 const OFF=true,TRANSFER=false;
 </script>
@@ -135,6 +137,16 @@ const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate())
 let exam='';
 const drawExam=()=>{$('ex').hidden=!exam;if(exam){$('nx').textContent=Math.max(0,Math.round((day(exam)-t0)/864e5));$('xd').textContent=day(exam).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}};drawExam();
 
+// ---------- Tag- und Nachtmodus ----------
+// Ohne Wahl gilt die Einstellung des Geräts. Offline-Lernseiten bekommen den Modus beim Öffnen über data-theme mit.
+const root=document.documentElement,dunkel=matchMedia('(prefers-color-scheme:dark)');
+const mode=()=>LS.get('lz-mode',null)||root.dataset.theme||(dunkel.matches?'dark':'light');
+const LCSS='<style>.top{background:var(--pane);color:var(--ink)}.top .sub{color:var(--mute)}.chips a{color:var(--ink);border-color:var(--line)}</style>';
+function drawMode(){const m=mode(),t=m==='dark'?'Tag':'Nacht';for(const b of[$('mo'),...document.querySelectorAll('.mo')]){b.textContent=t;b.setAttribute('aria-label',t+'modus einschalten')}
+  const d=document.querySelector('#less iframe')?.contentDocument?.documentElement;if(d)d.dataset.theme=m}
+function setMode(){const m=mode()==='dark'?'light':'dark';LS.set('lz-mode',m);root.dataset.mode=m;drawMode()}
+$('mo').onclick=setMode;dunkel.addEventListener('change',drawMode);new MutationObserver(drawMode).observe(root,{attributeFilter:['data-theme']});drawMode();
+
 // ---------- Erledigt-Status ----------
 const stOf=id=>{const a=rstatus?.[id],b=LS.get('lz-status',{})[id];return b&&(!a||(b.at||'')>=(a.at||''))?b:a};
 const isDone=t=>!!stOf(t.id)?.done;
@@ -146,8 +158,8 @@ function link(e,t,hash){
   if(OFF){e.href='#';e.onclick=v=>{v.preventDefault();lesson(t,hash)}}
   else{e.href=safe(t.url)+hash;e.target='_blank';e.rel='noopener'}return e}
 function lesson(t,hash){
-  const u=URL.createObjectURL(new Blob([lekt[t.id]],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
-  const box=el('div');box.id='less';box.append(btn('go','Zurück zur Übersicht',()=>{box.remove();URL.revokeObjectURL(u)}),fr);document.body.append(box)}
+  const u=URL.createObjectURL(new Blob([lekt[t.id].replace(/<html[^>]*>/,'<html lang="de" data-theme="'+mode()+'">').replace('</head>',()=>LCSS+'</head>')],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
+  const box=el('div');box.id='less';const mb=btn('alt mo','',()=>setMode());box.append(el('div','lb',btn('go','Zurück zur Übersicht',()=>{box.remove();URL.revokeObjectURL(u)}),mb),fr);document.body.append(box);drawMode()}
 function row(t){
   const d=isDone(t),u=has(t),li=el('li',d?'done':u?'ready':'open'),b=el('div'),a=el(u?'a':'span','t',t.thema);
   if(u)link(a,t,'');
