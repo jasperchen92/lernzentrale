@@ -75,6 +75,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px
 #z button{font:inherit;font-weight:600;color:inherit;background:none;border:0;min-width:46px;min-height:44px;cursor:pointer}
 #less{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}#less iframe{flex:1;border:0;width:100%}#less button{margin:max(8px,env(safe-area-inset-top,0px)) 12px 8px;align-self:flex-start}
 main{padding-bottom:90px}
+#setup ol{list-style:decimal;border:0;padding-left:1.4em;margin:16px 0}#setup li{display:list-item;border:0;padding:6px 4px}#transfer p{margin:12px 0}button:disabled{opacity:.45}
 @media(max-width:560px){.act{gap:8px}}
 </style></head><body>
 <header class="band"><div class="wrap z">
@@ -118,6 +119,7 @@ const mem={},LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?(k 
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const limit=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Zeit abgelaufen')),ms))]);
 const iso=()=>new Date().toISOString();
+addEventListener('error',e=>e.message&&msg('Fehler auf dieser Seite: '+e.message));addEventListener('unhandledrejection',e=>msg('Fehler auf dieser Seite: '+(e.reason?.message||e.reason?.code||e.reason||'unbekannt')));
 let DEV=LS.get('lz-dev');if(!DEV){DEV=(OFF?'off':'web')+Math.random().toString(36).slice(2,8);LS.set('lz-dev',DEV)}
 
 let db=null,tage=null,rstatus=null,extra=[],layers={},fragen={},lekt={},f='all';const openM={},loading={};
@@ -307,26 +309,44 @@ async function makePack(){
   const p={typ:'paket',v:1,at:iso(),exam,tage,status:rstatus,stand:layers,fragen:{},lektionen:{}};
   for(const t of tage.filter(has)){const[a,b]=await Promise.all([fetch('fragen/'+t.id+'.json'),fetch('lektionen/'+t.id+'.txt')]);if(a.ok)p.fragen[t.id]=await a.json();if(b.ok)p.lektionen[t.id]=await b.text()}
   return JSON.stringify(p)}
-const field=(label,fn)=>{const ta=el('textarea'),i=el('input'),o=el('p','m');ta.rows=3;ta.placeholder=label;ta.setAttribute('aria-label',label);i.type='file';i.setAttribute('aria-label','Datei wählen');
-  const go=async t=>{o.textContent='Wird eingelesen …';try{o.textContent=await fn(t);ta.value=''}catch(e){o.textContent='Das hat nicht geklappt: '+(e.message||'unbekannter Fehler')}};
-  i.onchange=async()=>{if(i.files[0])go(await i.files[0].text());i.value=''};return[ta,el('div','rw',btn('go','Einlesen',()=>ta.value.trim()&&go(ta.value)),i),o]};
-if(TRANSFER&&!OFF){$('transfer').hidden=false;const o=el('p','m');
-  $('transfer').append(el('summary','','Offline-App'),el('p','','Speichere hier das aktuelle Lernpaket und öffne es in der Offline-App. Nach dem Lernen ohne Internet fügst du den Lernstand aus der App unten ein.'),
-    el('div','rw',btn('go','Lernpaket speichern',async()=>{o.textContent='Paket wird zusammengestellt …';try{const s=await window.claude.use('downloads');await s.save({filename:'lernpaket-'+iso().slice(0,10)+'.json',data:await makePack()});o.textContent='Paket gespeichert.'}catch(e){o.textContent='Speichern hat nicht geklappt: '+(e.message||'')}})),o,
-    ...field('Lernstand aus der Offline-App einfügen',async t=>await importStand(t)+' beantwortete Fragen übernommen.'))}
+const field=(what,fn,paste)=>{const ta=el('textarea'),i=el('input'),o=el('p','m');i.type='file';i.hidden=true;o.setAttribute('role','status');ta.rows=3;ta.placeholder=what+' hier einfügen';ta.setAttribute('aria-label',what);
+  const go=async t=>{o.textContent='Wird eingelesen …';try{o.textContent=await fn(t);ta.value=''}catch(e){o.textContent='Das hat nicht geklappt: '+(e instanceof SyntaxError?'Der Inhalt ist kein vollständiger '+what+'.':e.message||'unbekannter Fehler')}};
+  i.onchange=async()=>{if(i.files[0])await go(await i.files[0].text());i.value=''};
+  const clip=async()=>{try{await go(await navigator.clipboard.readText())}catch(e){o.textContent='Das Gerät erlaubt kein Einfügen. Bitte wähle stattdessen die Datei.'}};
+  return paste?[el('div','rw',btn('go','Datei auswählen',()=>i.click()),btn('alt','Aus Zwischenablage einfügen',clip),i),o]
+    :[ta,el('div','rw',btn('go','Einlesen',()=>ta.value.trim()&&go(ta.value))),o]};
+if(TRANSFER&&!OFF){$('transfer').hidden=false;
+  const o=el('p','m','Das Lernpaket wird vorbereitet …');o.setAttribute('role','status');let pack='';
+  const save=btn('go','Lernpaket speichern',async()=>{try{const s=await window.claude.use('downloads');if(!s)throw{code:'unavailable'};
+      await s.save({filename:'lernpaket-'+iso().slice(0,10)+'.json',data:pack});o.textContent='Paket übergeben. Auf iPhone und iPad wählst du „In Dateien sichern“.'}
+    catch(e){o.textContent=e.code==='declined'?'Speichern wurde abgebrochen.':'Speichern geht in dieser Ansicht nicht ('+(e.code||e.message)+'). Nimm stattdessen „Lernpaket kopieren“.'}}),
+  copy=btn('alt','Lernpaket kopieren',async()=>{try{await navigator.clipboard.writeText(pack);o.textContent='Kopiert. Jetzt in der Offline-App auf „Aus Zwischenablage einfügen“ tippen.'}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}});
+  save.disabled=copy.disabled=true;
+  $('transfer').ontoggle=async()=>{if(!$('transfer').open)return;save.disabled=copy.disabled=true;o.textContent='Das Lernpaket wird vorbereitet …';
+    try{if(!tage||!rstatus)throw Error('Die Lerntage sind noch nicht geladen.');pack=await makePack();save.disabled=copy.disabled=false;o.textContent='Paket ist bereit ('+(pack.length/1e6).toFixed(1).replace('.',',')+' MB).'}
+    catch(e){o.textContent='Das Paket konnte nicht erstellt werden: '+(e.message||'')+' Klappe den Bereich zu und wieder auf.'}};
+  const l=el('a','','Offline-App öffnen');l.href='https://jasperchen92.github.io/lernzentrale/';l.target='_blank';l.rel='noopener';
+  $('transfer').append(el('summary','','Offline-App'),el('p','','Hole hier das aktuelle Lernpaket und lies es in der Offline-App ein. ',l),el('div','rw',save,copy),o,
+    el('p','','Nach dem Lernen ohne Internet fügst du hier den Lernstand aus der App ein:'),...field('Lernstand',async t=>await importStand(t)+' beantwortete Fragen übernommen.'))}
 
 // ---------- Start ----------
 if(OFF){(async()=>{
   const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('lernzentrale',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
   const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;layers=p.stand;lekt=p.lektionen;fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen()};
-  navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
+  navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
   const sent=()=>{LS.set('lz-dirty',{});sync();o.textContent='Kopiert. Jetzt in der Lernzentrale bei Claude unter „Offline-App“ einfügen.'};
-  const inp=field('Lernpaket',async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'});
-  $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Lernpaket aus der Lernzentrale einlesen (Datei wählen):'),inp[1].lastChild,inp[2],
+  const load=async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'};
+  $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Neues Lernpaket aus der Lernzentrale einlesen:'),...field('Lernpaket',load,true),
     el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}})),o);
+  const setup=()=>{for(const i of['z','top','v-tage','v-zufall','transfer'])$(i).hidden=true;document.querySelector('nav').hidden=true;$('h').textContent='Offline-App einrichten';msg('');
+    const box=el('div'),li=(...k)=>el('li','',...k);box.id='setup';
+    const home=navigator.standalone===false&&/iP(hone|ad|od)|Mac/.test(navigator.userAgent);
+    box.append(el('p','','Die App ist da, es fehlt nur noch dein Lernpaket.'),el('ol','',...(home?[li('Tippe auf „Teilen“, dann „Zum Home-Bildschirm“, und starte die App über das neue Icon. Lies das Paket erst dort ein, denn Safari und die App speichern getrennt.')]:[]),
+      li('Öffne bei Claude die Lernzentrale mit Internet, tippe ganz unten auf „Offline-App“ und dort auf „Lernpaket speichern“ oder „Lernpaket kopieren“.'),li('Lies das Paket hier ein.')),...field('Lernpaket',async t=>{const r=await load(t);box.remove();for(const i of['z','transfer'])$(i).hidden=false;document.querySelector('nav').hidden=false;route();return r},true));
+    $('msg').after(box)};
   const p=await idb('readonly',s=>s.get('paket')).catch(()=>null);
-  if(p)use(p);else{msg('Noch kein Lernpaket geladen. Lies es unten ein.');$('transfer').open=true}})()}
+  if(p)use(p);else setup()})()}
 else(async()=>{
   const bad=()=>{if(!tage||!rstatus)msg('Die Lerntage konnten nicht geladen werden. Bitte die Seite neu laden und prüfen, ob du bei Claude angemeldet bist.')};
   const tm=setTimeout(bad,15000);
