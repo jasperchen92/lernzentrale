@@ -333,7 +333,8 @@ if(TRANSFER&&!OFF){$('transfer').hidden=false;
 if(OFF){(async()=>{
   const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('lernzentrale',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
   const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;layers=p.stand;lekt=p.lektionen;fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen()};
-  navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
+  navigator.storage?.persist?.();
+  const had=navigator.serviceWorker?.controller,start=Date.now();navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&Date.now()-start<15000)location.reload()});navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
   const sent=()=>{LS.set('lz-dirty',{});sync();o.textContent='Kopiert. Jetzt in der Lernzentrale bei Claude unter „Offline-App“ einfügen.'};
   const load=async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'};
