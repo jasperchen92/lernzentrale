@@ -75,11 +75,17 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px
 #z button{font:inherit;font-weight:600;color:inherit;background:none;border:0;min-width:46px;min-height:44px;cursor:pointer}
 #less{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}#less iframe{flex:1;border:0;width:100%}#less button{margin:max(8px,env(safe-area-inset-top,0px)) 12px 8px;align-self:flex-start}
 main{padding-bottom:90px}
+.karte{background:var(--pane);border-radius:16px;padding:clamp(18px,3vw,30px);margin-bottom:34px}.karte p{margin:0 0 12px;max-width:72ch}.karte .intro{font-size:18px;white-space:pre-line}
+.ff{font:700 21px/1.3 "Libre Franklin",system-ui,sans-serif;margin:18px 0 14px}.fett{font-weight:700}.eigen{white-space:pre-line;border-bottom:1px solid var(--line);padding-bottom:12px}
+.muster{margin-top:8px}.pkt{align-items:flex-start;padding:9px 0;font-size:17px}.pkt b{font-weight:400}.pkt input{flex:none}
+.bisher{margin:0 0 14px}.bisher summary{font-size:17px}.bisher ul{margin:0 0 12px;padding-left:1.3em}
+.aus li{grid-template-columns:44px minmax(0,1fr)}.aus{margin-bottom:18px}.aus li.done{background:transparent}.karte h2{margin-top:18px}
+button.fall{font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px;width:100%;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:4px}.tr+.tr{margin-left:14px}
 #setup ol{list-style:decimal;border:0;padding-left:1.4em;margin:16px 0}#setup li{display:list-item;border:0;padding:6px 4px}#transfer p{margin:12px 0}button:disabled{opacity:.45}
-@media(max-width:560px){.act{gap:8px}}
+@media(max-width:560px){.pkt{justify-content:flex-start!important}nav a{padding:10px 13px}}
 </style></head><body>
 <header class="band"><div class="wrap z">
-<nav><a href="#tage" id="n-tage">Lerntage</a><a href="#zufall" id="n-zufall">Zufallstrainer</a></nav>
+<nav><a href="#tage" id="n-tage">Lerntage</a><a href="#zufall" id="n-zufall">Zufallstrainer</a><a href="#faelle" id="n-faelle">Fälle</a></nav>
 <h1 id="h">Übersicht Lerntage</h1>
 <div id="top"><div class="nums"><span><b id="nd">–</b>erledigt</span><span><b id="nr">–</b>bereit zum Lernen</span><span id="ex"><b id="nx">–</b>Tage bis zur Prüfung am <i id="xd" style="font-style:normal"></i></span></div>
 <div class="bar"><i id="fill"></i></div>
@@ -98,6 +104,7 @@ main{padding-bottom:90px}
 <p id="sync"></p>
 <details id="gaps"><summary>Deine Lücken<span class="sub" id="gn"></span></summary><ol id="gl"></ol></details>
 </div>
+<div id="v-faelle" hidden></div>
 <details id="transfer" hidden></details>
 </div></main>
 <div id="z"><button id="zm" aria-label="Schrift kleiner">A−</button><button id="zp" aria-label="Schrift größer">A+</button></div>
@@ -108,7 +115,8 @@ const OFF=true,TRANSFER=false;
 {
 // Online (Claude-Seite): db "tage/eNN" {nr,datum,bereich,thema,url}, "status/eNN" {done,at}, "trainer/<id>" {titel,url},
 //   "stand/eNN_<gerät>" {nr,dev,res:{karte:{r,w,l,at,f?}}}: je Gerät eine eigene Ebene mit absoluten Zahlen, Anzeige = Summe aller Ebenen.
-//   Fragen: Dateien fragen/eNN.json (tools/fragen_export.js).
+//   Fälle liegen in derselben Ebene unter dem Schlüssel fall:<fall>:<schritt>, m = fehlende Musterpunkte.
+//   Fragen: Dateien fragen/eNN.json (tools/fragen_export.js). Fälle: faelle/eNN.json (tools/fall_check.js).
 // Offline-App (OFF=true): dieselbe Oberfläche, Inhalte aus einem importierten Paket in IndexedDB.
 const $=i=>document.getElementById(i),msg=t=>$('msg').textContent=t;
 const el=(n,c,...k)=>{const e=document.createElement(n);if(c)e.className=c;e.append(...k.filter(x=>x!=null));return e};
@@ -122,7 +130,7 @@ const iso=()=>new Date().toISOString();
 addEventListener('error',e=>e.message&&msg('Fehler auf dieser Seite: '+e.message));addEventListener('unhandledrejection',e=>msg('Fehler auf dieser Seite: '+(e.reason?.message||e.reason?.code||e.reason||'unbekannt')));
 let DEV=LS.get('lz-dev');if(!DEV){DEV=(OFF?'off':'web')+Math.random().toString(36).slice(2,8);LS.set('lz-dev',DEV)}
 
-let db=null,tage=null,rstatus=null,extra=[],layers={},fragen={},lekt={},f='all';const openM={},loading={};
+let db=null,tage=null,rstatus=null,extra=[],layers={},fragen={},lekt={},faelle={},f='all';const openM={},loading={};
 const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 let exam='';
 const drawExam=()=>{$('ex').hidden=!exam;if(exam){$('nx').textContent=Math.max(0,Math.round((day(exam)-t0)/864e5));$('xd').textContent=day(exam).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}};drawExam();
@@ -145,6 +153,7 @@ function row(t){
   if(u)link(a,t,'');
   b.append(a,el('span','m',day(t.datum).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})+' · '+(t.bereich==='GH'?'Geburtshilfe':'Gynäkologie')+(u?d?'':' · bereit':' · Lernseite folgt')));
   if(u)b.append(link(el('a','tr','Trainer zu diesem Tag'),t,'#trainer'));
+  if(faelle[t.id]?.length){const a=el('a','tr',faelle[t.id].length>1?'Fälle zu diesem Tag':'Fall zu diesem Tag');a.href='#faelle';a.onclick=()=>{fs=t.id;lauf=null;LS.set('lz-fall',null);fallView()};b.append(' ',a)}
   li.append(el('span','nr',String(t.nr)),b);
   if(u||d){const l=el('label'),i=el('input');i.type='checkbox';i.id='c-'+t.id;i.checked=d;i.setAttribute('aria-label','Einheit '+t.nr+' erledigt');i.onchange=()=>toggle(t.id,i.checked);l.append(el('span','','Erledigt'),i);li.append(l)}
   else li.append(el('span','wait','in Planung'));
@@ -178,7 +187,13 @@ async function loadFragen(){
     loading[t.id]=1;
     try{const r=await limit(fetch('fragen/'+t.id+'.json'),30000);if(r.ok)prep(t.id,await r.json());else if(r.status===404)fragen[t.id]={items:[]}}catch(e){}
     loading[t.id]=0}));
-  scopes();if(!cur||!inScope(cur))next();else stats()}
+  scopes();if(!cur||!inScope(cur))next();else stats();
+  if(!OFF)await loadFaelle()}
+async function loadFaelle(){
+  let neu=0;await Promise.all(tage.filter(t=>has(t)&&!faelle[t.id]&&!loading['f'+t.id]).map(async t=>{loading['f'+t.id]=1;
+    try{const r=await limit(fetch('faelle/'+t.id+'.json'),30000);if(r.ok){faelle[t.id]=(await r.json()).faelle;neu=1}else if(r.status===404)faelle[t.id]=[]}catch(e){}
+    loading['f'+t.id]=0}));
+  if(neu){draw();fallView()}}
 function prep(id,x){for(const i of x.items){i.u=id;i.nr=x.nr;i.set=x.sets[i.s]}fragen[id]=x;queue=[]}
 
 // ---------- Lernstand ----------
@@ -186,15 +201,15 @@ const mine=()=>LS.get('lz-mine',{});
 let RES=null;
 function results(){
   if(RES)return RES;const m=mine(),out={};
-  const add=(u,res)=>{const o=out[u]??={};for(const[k,x]of Object.entries(res||{})){const y=o[k];o[k]=y?{r:y.r+x.r,w:y.w+x.w,...((x.at||'')>(y.at||'')?{l:x.l,at:x.at}:{l:y.l,at:y.at})}:{...x}}};
+  const add=(u,res)=>{const o=out[u]??={};for(const[k,x]of Object.entries(res||{})){const y=o[k];o[k]=y?{...((x.at||'')>(y.at||'')?x:y),r:y.r+x.r,w:y.w+x.w}:{...x}}};
   for(const[id,d]of Object.entries(layers)){const u=id.slice(0,3);if(d.dev===DEV&&m[u])continue;add(u,d.res)}
   for(const u in m)add(u,m[u]);
   return RES=out}
 const resOf=c=>results()[c.u]?.[c.k];
-function record(c,good,undo){
+function record(c,good,undo,miss){
   const m=mine(),u=m[c.u]??={...(layers[c.u+'_'+DEV]?.res||{})},x={r:0,w:0,...u[c.k]};
   if(undo){x.w=Math.max(0,x.w-1);x.r++}else good?x.r++:x.w++;
-  x.l=good?1:0;x.at=iso();if(good)delete x.f;else x.f=c.a.slice(0,160);
+  x.l=good?1:0;x.at=iso();delete x.f;delete x.m;if(!good){x.f=c.a.slice(0,160);if(miss)x.m=miss.map(v=>v.slice(0,160))}
   u[c.k]=x;LS.set('lz-mine',m);const d=LS.get('lz-dirty',{});d[c.u]=(d[c.u]||0)+(undo?0:1);LS.set('lz-dirty',d);
   RES=null;stats();clearTimeout(ft);ft=setTimeout(flush,1200)}
 let ft,flushing=false;
@@ -291,9 +306,56 @@ $('m-mc').onclick=()=>{frei=false;LS.set('lz-frei',frei);next()};
 $('m-frei').onclick=()=>{frei=true;LS.set('lz-frei',frei);next()};
 $('m-gap').onclick=()=>{gap=!gap;queue=[];next()};
 
+// ---------- Fälle ----------
+let fs=LS.get('lz-fs','done'),lauf=LS.get('lz-fall',null);
+const alleF=()=>(tage||[]).flatMap(t=>(faelle[t.id]||[]).map(x=>({t,f:x})));
+const fkey=(x,c)=>'fall:'+x.k+':'+c.k;
+const fstand=({t,f})=>{const R=results()[t.id]||{},v=f.schritte.map(c=>R[fkey(f,c)]).filter(Boolean);return{n:v.length,ok:v.filter(x=>x.l).length}};
+const setLauf=x=>{lauf=x;LS.set('lz-fall',x)};
+const start=({t,f})=>{setLauf({u:t.id,k:f.k,i:0,txt:[],hat:[],offen:false});fallView();$('v-faelle').scrollIntoView({block:'start'})};
+const absatz=(c,t)=>el('p',c,t);
+function fallView(){
+  const V=$('v-faelle');if(!tage||!rstatus)return;
+  const all=alleF(),akt=lauf&&all.find(x=>x.t.id===lauf.u&&x.f.k===lauf.k);
+  if(akt){fallLauf(V,akt);return}
+  if(!all.length){V.replaceChildren(el('div','frage','Noch keine Fälle'),absatz('',OFF?'In deinem Lernpaket sind noch keine Fälle. Lies ein neues Paket ein, sobald es welche gibt.':'Sobald Fälle für einen Lerntag geschrieben sind, stehen sie hier.'));return}
+  const T=(tage||[]).filter(t=>faelle[t.id]?.length);if(fs!=='done'&&fs!=='all'&&!T.some(t=>t.id===fs))fs='done';
+  const L=all.filter(x=>fs==='all'||(fs==='done'?isDone(x.t):x.t.id===fs));
+  const sel=el('select');sel.id='fsel';sel.setAttribute('aria-label','Fälle aus');for(const[v,t]of[['done','Alle erledigten Tage'],['all','Alle Tage'],...T.map(t=>[t.id,'Einheit '+t.nr+': '+t.thema])]){const o=el('option','',t);o.value=v;sel.append(o)}
+  sel.value=fs;sel.onchange=()=>{fs=sel.value;LS.set('lz-fs',fs);fallView()};
+  const zuf=btn('go','Zufälliger Fall',()=>{const neu=L.filter(x=>!fstand(x).n),off=L.filter(x=>fstand(x).ok<x.f.schritte.length);start(shuffle([...(neu.length?neu:off.length?off:L)])[0])});zuf.disabled=!L.length;
+  V.replaceChildren(el('div','tools',sel,zuf),L.length?el('ol','',...L.map(x=>{const s=fstand(x),n=x.f.schritte.length,b=btn('t fall',x.f.titel,()=>start(x));
+    return el('li',s.n===n&&s.ok===n?'done':'',el('span','nr',String(x.t.nr)),el('div','',b,el('span','m',x.t.thema+' · '+n+(n===1?' Schritt':' Schritte')+' · '+(s.n?'zuletzt '+s.ok+' von '+n+' vollständig':'neu'))))})):absatz('m','Für diese Auswahl gibt es noch keine Fälle.'))}
+function fallLauf(V,{t,f}){
+  const i=lauf.i,C=el('div','karte'),zur=btn('alt','Fall beenden',()=>{setLauf(null);fallView()});
+  C.append(el('div','meta','Einheit '+t.nr+(i<f.schritte.length?' · Schritt '+(i+1)+' von '+f.schritte.length:' · Auswertung')),el('div','frage',f.titel),absatz('intro',f.intro));
+  if(i>=f.schritte.length){
+    const ok=f.schritte.filter((c,j)=>c.a.every((_,n)=>lauf.hat[j]?.includes(n))).length;
+    C.append(el('h2','',ok+' von '+f.schritte.length+' Schritten vollständig'),el('ol','aus',...f.schritte.map((c,j)=>{const miss=c.a.filter((_,n)=>!lauf.hat[j]?.includes(n));return el('li',miss.length?'':'done',el('span','nr',String(j+1)),el('div','',el('b','',c.q),el('span','m',miss.length?'Gefehlt hat: '+miss.join(' · '):'Alles genannt')))})),
+      ...(f.fazit?[absatz('fazit',f.fazit)]:[]),el('div','rw',btn('go','Zurück zu den Fällen',()=>{setLauf(null);fallView();scrollTo(0,0)}),btn('alt','Fall wiederholen',()=>start({t,f}))));
+    V.replaceChildren(C);return}
+  const c=f.schritte[i];
+  if(i){const d=el('details','bisher',el('summary','','Bisheriger Verlauf'));f.schritte.slice(0,i).forEach(p=>d.append(...(p.info?[absatz('',p.info)]:[]),absatz('m',p.q),el('ul','',...p.a.map(v=>el('li','',v)))));C.append(d)}
+  if(c.info)C.append(absatz('intro',c.info));
+  C.append(el('div','ff',c.q));
+  if(!lauf.offen){
+    const ta=el('textarea');ta.id='ft';ta.rows=5;ta.value=lauf.txt[i]||'';ta.placeholder='Antwort eintippen, diktieren oder laut sagen';ta.setAttribute('aria-label','Deine Antwort');ta.oninput=()=>{lauf.txt[i]=ta.value;setLauf(lauf)};
+    C.append(ta,el('div','rw',btn('go','Musterantwort zeigen',()=>{lauf.offen=true;lauf.hat[i]=[];setLauf(lauf);fallView();$('muster').scrollIntoView({block:'nearest'})}),zur))}
+  else{
+    const M=el('div','muster');M.id='muster';const hat=new Set(lauf.hat[i]||[]);
+    if((lauf.txt[i]||'').trim())M.append(absatz('m','Deine Antwort'),absatz('eigen',lauf.txt[i].trim()));
+    M.append(absatz('fett','Hake an, was du hattest'));
+    c.a.forEach((v,n)=>{const l=el('label','pkt'),x=el('input');x.type='checkbox';x.id='p-'+n;x.checked=hat.has(n);x.onchange=()=>{x.checked?hat.add(n):hat.delete(n);lauf.hat[i]=[...hat];setLauf(lauf)};l.append(x,el('b','',v));M.append(l)});
+    if(c.e)M.append(absatz('',c.e));if(c.quelle)M.append(absatz('m','Quelle: '+c.quelle));
+    M.append(el('div','rw',btn('go',i+1<f.schritte.length?'Weiter':'Zur Auswertung',()=>{const miss=c.a.filter((_,n)=>!hat.has(n));record({u:t.id,k:fkey(f,c),a:c.q},!miss.length,false,miss);lauf.hat[i]=[...hat];lauf.i++;lauf.offen=false;setLauf(lauf);fallView();$('v-faelle').scrollIntoView({block:'start'})}),
+      btn('alt','Alles anhaken',()=>{c.a.forEach((_,n)=>{hat.add(n);$('p-'+n).checked=true});lauf.hat[i]=[...hat];setLauf(lauf)}),zur));
+    C.append(M)}
+  V.replaceChildren(C)}
+
 // ---------- Ansicht und Schrift ----------
-function route(){const z=location.hash==='#zufall';$('v-tage').hidden=z;$('v-zufall').hidden=!z;$('top').hidden=z;$('h').textContent=z?'Zufallstrainer':'Übersicht Lerntage';
-  for(const[i,on]of[['n-tage',!z],['n-zufall',z]])on?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current')}
+function route(){const v={'#zufall':'zufall','#faelle':'faelle'}[location.hash]||'tage';
+  for(const x of['tage','zufall','faelle']){$('v-'+x).hidden=x!==v;x===v?$('n-'+x).setAttribute('aria-current','page'):$('n-'+x).removeAttribute('aria-current')}
+  $('top').hidden=v!=='tage';$('h').textContent={tage:'Übersicht Lerntage',zufall:'Zufallstrainer',faelle:'Fälle'}[v];if(v==='faelle')fallView()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
 let Z=+LS.get('fa-gyn-fontzoom',1)||1;const zoom=d=>{Z=Math.min(1.6,Math.max(.8,Math.round((Z+d)*10)/10));document.querySelectorAll('.z').forEach(e=>e.style.zoom=Z);LS.set('fa-gyn-fontzoom',Z)};zoom(0);
 $('zm').onclick=()=>zoom(-.1);$('zp').onclick=()=>zoom(.1);
@@ -306,8 +368,8 @@ async function importStand(text){
   for(const[id,s]of Object.entries(x.status))if(/^e\d\d$/.test(id)&&(s.at||'')>(rstatus[id]?.at||''))await limit(db.doc('status/'+id).set({done:!!s.done,at:s.at}),12000);
   return n}
 async function makePack(){
-  const p={typ:'paket',v:1,at:iso(),exam,tage,status:rstatus,stand:layers,fragen:{},lektionen:{}};
-  for(const t of tage.filter(has)){const[a,b]=await Promise.all([fetch('fragen/'+t.id+'.json'),fetch('lektionen/'+t.id+'.txt')]);if(a.ok)p.fragen[t.id]=await a.json();if(b.ok)p.lektionen[t.id]=await b.text()}
+  const p={typ:'paket',v:1,at:iso(),exam,tage,status:rstatus,stand:layers,fragen:{},lektionen:{},faelle:{}};
+  for(const t of tage.filter(has)){const[a,b,c]=await Promise.all([fetch('fragen/'+t.id+'.json'),fetch('lektionen/'+t.id+'.txt'),fetch('faelle/'+t.id+'.json')]);if(c.ok)p.faelle[t.id]=(await c.json()).faelle;if(a.ok)p.fragen[t.id]=await a.json();if(b.ok)p.lektionen[t.id]=await b.text()}
   return JSON.stringify(p)}
 const field=(what,fn,paste)=>{const ta=el('textarea'),i=el('input'),o=el('p','m');i.type='file';i.hidden=true;o.setAttribute('role','status');ta.rows=3;ta.placeholder=what+' hier einfügen';ta.setAttribute('aria-label',what);
   const go=async t=>{o.textContent='Wird eingelesen …';try{o.textContent=await fn(t);ta.value=''}catch(e){o.textContent='Das hat nicht geklappt: '+(e instanceof SyntaxError?'Der Inhalt ist kein vollständiger '+what+'.':e.message||'unbekannter Fehler')}};
@@ -327,12 +389,12 @@ if(TRANSFER&&!OFF){$('transfer').hidden=false;
     catch(e){o.textContent='Das Paket konnte nicht erstellt werden: '+(e.message||'')+' Klappe den Bereich zu und wieder auf.'}};
   const l=el('a','','Offline-App öffnen');l.href='https://jasperchen92.github.io/lernzentrale/';l.target='_blank';l.rel='noopener';
   $('transfer').append(el('summary','','Offline-App'),el('p','','Hole hier das aktuelle Lernpaket und lies es in der Offline-App ein. ',l),el('div','rw',save,copy),o,
-    el('p','','Nach dem Lernen ohne Internet fügst du hier den Lernstand aus der App ein:'),...field('Lernstand',async t=>await importStand(t)+' beantwortete Fragen übernommen.'))}
+    el('p','','Nach dem Lernen ohne Internet fügst du hier den Lernstand aus der App ein:'),...field('Lernstand',async t=>await importStand(t)+' Antworten übernommen.'))}
 
 // ---------- Start ----------
 if(OFF){(async()=>{
   const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('lernzentrale',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
-  const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;layers=p.stand;lekt=p.lektionen;fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen()};
+  const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;layers=p.stand;lekt=p.lektionen;faelle=p.faelle||{};fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen();fallView()};
   navigator.storage?.persist?.();
   const had=navigator.serviceWorker?.controller,start=Date.now();navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&Date.now()-start<15000)location.reload()});navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
@@ -340,7 +402,7 @@ if(OFF){(async()=>{
   const load=async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'};
   $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Neues Lernpaket einlesen (aus der Lernzentrale oder dem Chat mit Claude):'),...field('Lernpaket',load,true),
     el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}}),navigator.canShare?btn('alt','Als Datei teilen',async()=>{try{const f=new File([JSON.stringify(exportData())],'lernstand-'+iso().slice(0,10)+'.txt',{type:'text/plain'});if(!navigator.canShare({files:[f]}))throw Error();await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')o.textContent='Teilen geht auf diesem Gerät nicht. Nimm „Lernstand kopieren“.'}}):null),o);
-  const setup=()=>{for(const i of['z','top','v-tage','v-zufall','transfer'])$(i).hidden=true;document.querySelector('nav').hidden=true;$('h').textContent='Offline-App einrichten';msg('');
+  const setup=()=>{for(const i of['z','top','v-tage','v-zufall','v-faelle','transfer'])$(i).hidden=true;document.querySelector('nav').hidden=true;$('h').textContent='Offline-App einrichten';msg('');
     const box=el('div'),li=(...k)=>el('li','',...k);box.id='setup';
     const home=navigator.standalone===false&&/iP(hone|ad|od)|Mac/.test(navigator.userAgent);
     box.append(el('p','','Die App ist da, es fehlt nur noch dein Lernpaket.'),el('ol','',...(home?[li('Tippe auf „Teilen“, dann „Zum Home-Bildschirm“, und starte die App über das neue Icon. Lies das Paket erst dort ein, denn Safari und die App speichern getrennt.')]:[]),
