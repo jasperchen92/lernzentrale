@@ -336,15 +336,15 @@ if(OFF){(async()=>{
   navigator.storage?.persist?.();
   const had=navigator.serviceWorker?.controller,start=Date.now();navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&Date.now()-start<15000)location.reload()});navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
-  const sent=()=>{LS.set('lz-dirty',{});sync();o.textContent='Kopiert. Jetzt in der Lernzentrale bei Claude unter „Offline-App“ einfügen.'};
+  const sent=()=>{LS.set('lz-dirty',{});sync();o.textContent='Übergeben. Füge den Lernstand bei Claude in den Chat ein oder lies ihn in der Lernzentrale unter „Offline-App“ ein.'};
   const load=async t=>{const p=JSON.parse(t);if(p.typ!=='paket')throw Error('Das ist kein Lernpaket.');await idb('readwrite',s=>s.put(p,'paket'));use(p);return 'Paket vom '+new Date(p.at).toLocaleDateString('de-DE')+' ist geladen.'};
-  $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Neues Lernpaket aus der Lernzentrale einlesen:'),...field('Lernpaket',load,true),
-    el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}})),o);
+  $('transfer').append(el('summary','','Lernpaket und Übertragung'),el('p','','Neues Lernpaket einlesen (aus der Lernzentrale oder dem Chat mit Claude):'),...field('Lernpaket',load,true),
+    el('p','','Wenn du wieder Internet hast, überträgst du deinen Lernstand:'),el('div','rw',btn('go','Lernstand kopieren',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(exportData()));sent()}catch(e){o.textContent='Kopieren wurde vom Gerät abgelehnt.'}}),navigator.canShare?btn('alt','Als Datei teilen',async()=>{try{const f=new File([JSON.stringify(exportData())],'lernstand-'+iso().slice(0,10)+'.txt',{type:'text/plain'});if(!navigator.canShare({files:[f]}))throw Error();await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')o.textContent='Teilen geht auf diesem Gerät nicht. Nimm „Lernstand kopieren“.'}}):null),o);
   const setup=()=>{for(const i of['z','top','v-tage','v-zufall','transfer'])$(i).hidden=true;document.querySelector('nav').hidden=true;$('h').textContent='Offline-App einrichten';msg('');
     const box=el('div'),li=(...k)=>el('li','',...k);box.id='setup';
     const home=navigator.standalone===false&&/iP(hone|ad|od)|Mac/.test(navigator.userAgent);
     box.append(el('p','','Die App ist da, es fehlt nur noch dein Lernpaket.'),el('ol','',...(home?[li('Tippe auf „Teilen“, dann „Zum Home-Bildschirm“, und starte die App über das neue Icon. Lies das Paket erst dort ein, denn Safari und die App speichern getrennt.')]:[]),
-      li('Öffne bei Claude die Lernzentrale mit Internet, tippe ganz unten auf „Offline-App“ und dort auf „Lernpaket speichern“ oder „Lernpaket kopieren“.'),li('Lies das Paket hier ein.')),...field('Lernpaket',async t=>{const r=await load(t);box.remove();for(const i of['z','transfer'])$(i).hidden=false;document.querySelector('nav').hidden=false;route();return r},true));
+      li('Hol dir mit Internet das Lernpaket: in der Lernzentrale ganz unten unter „Offline-App“ oder als Datei im Chat mit Claude. Sichere es in „Dateien“.'),li('Lies das Paket hier ein.')),...field('Lernpaket',async t=>{const r=await load(t);box.remove();for(const i of['z','transfer'])$(i).hidden=false;document.querySelector('nav').hidden=false;route();return r},true));
     $('msg').after(box)};
   const p=await idb('readonly',s=>s.get('paket')).catch(()=>null);
   if(p)use(p);else setup()})()}
