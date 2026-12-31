@@ -85,6 +85,7 @@ main{padding-bottom:90px}
 button.fall{font:inherit;font-weight:600;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px;width:100%;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:4px}.tr+.tr{margin-left:14px}
 #setup ol{list-style:decimal;border:0;padding-left:1.4em;margin:16px 0}#setup li{display:list-item;border:0;padding:6px 4px}#transfer p{margin:12px 0}button:disabled{opacity:.45}
 @media(max-width:560px){.pkt{justify-content:flex-start!important}nav a{padding:10px 13px}}
+.tref li{grid-template-columns:minmax(0,1fr);padding:14px 4px}.tref b{display:block;font-size:19px;line-height:1.3;margin:2px 0 6px}.tref a.fund{display:block;color:inherit;text-decoration:none;border-left:3px solid var(--line);padding:8px 0 8px 12px;margin:4px 0;overflow-wrap:break-word}.tref a.fund:hover{border-color:var(--pink)}mark{background:light-dark(#ffe2a8,#6b4d12);color:inherit;border-radius:3px}#treffer{margin-top:10px}#treffer .rw{align-items:center;margin:12px 0}#treffer>p{margin:10px 0}
 </style></head><body>
 <header class="band"><div class="wrap z">
 <nav><a href="#tage" id="n-tage">Lerntage</a><a href="#zufall" id="n-zufall">Zufallstrainer</a><a href="#faelle" id="n-faelle">Fälle</a></nav>
@@ -96,8 +97,9 @@ button.fall{font:inherit;font-weight:600;color:inherit;background:none;border:0;
 <main class="band"><div class="wrap z">
 <p id="msg" role="status">Lerntage werden geladen …</p>
 <div id="v-tage">
-<div class="tools"><input type="search" id="q" placeholder="Thema suchen" aria-label="Thema suchen"><button data-f="all" aria-pressed="true">Alle</button><button data-f="ready" aria-pressed="false">Bereit</button><button data-f="done" aria-pressed="false">Erledigt</button><button data-f="todo" aria-pressed="false">Offen</button></div>
+<div class="tools"><input type="search" id="q" placeholder="Thema oder Stichwort suchen" aria-label="Thema oder Stichwort suchen" enterkeyhint="search" autocomplete="off" spellcheck="false"><button data-f="all" aria-pressed="true">Alle</button><button data-f="ready" aria-pressed="false">Bereit</button><button data-f="done" aria-pressed="false">Erledigt</button><button data-f="todo" aria-pressed="false">Offen</button></div>
 <div id="list"></div>
+<div id="treffer" aria-live="polite"></div>
 </div>
 <div id="v-zufall" hidden>
 <div class="tools"><select id="scope" aria-label="Fragen aus"></select><button id="m-mc">Multiple Choice</button><button id="m-frei">Prüfungsmodus: freie Antwort</button><button id="m-gap">Nur Lücken</button></div>
@@ -143,7 +145,7 @@ const drawExam=()=>{$('ex').hidden=!exam;if(exam){$('nx').textContent=Math.max(0
 // Ohne Wahl gilt die Einstellung des Geräts. Offline-Lernseiten bekommen den Modus beim Öffnen über data-theme mit.
 const root=document.documentElement,dunkel=matchMedia('(prefers-color-scheme:dark)');
 const mode=()=>LS.get('lz-mode',null)||root.dataset.theme||(dunkel.matches?'dark':'light');
-const LCSS='<style>.tw,.tbl{overflow-x:auto;max-width:100%}h1,h2,h3,p,li,figcaption,summary,button{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}.top{background:var(--pane);color:var(--ink)}.top .sub{color:var(--mute)}.chips a{color:var(--ink);border-color:var(--line)}#mkbtn,#exbtn{display:none!important}::highlight(lz){background-color:color-mix(in srgb,#e3a33b 45%,transparent)}.mklist{list-style:none;padding:0}.mklist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.mklist .k{font-size:13px;color:var(--mute)}.mklist button{border:1px solid var(--line);background:none;color:inherit;font:inherit;border-radius:8px;min-height:44px;padding:6px 10px}#lzbar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));display:none;gap:4px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px;box-shadow:0 6px 20px rgba(20,10,40,.3);white-space:nowrap;user-select:none;-webkit-user-select:none}#lzbar.on{display:flex}#lzbar button{font:600 16px system-ui,sans-serif;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:8px 14px}#lzbar button+button{border-left:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:0 10px 10px 0}#lzbar [hidden]{display:none}#lzbar span:not(:empty){padding:10px 16px;font:600 16px system-ui,sans-serif}</style>',LJS="// Läuft in jeder offline geöffneten Lernseite (Einheit = U). Leiste „Als wichtig markieren / Kopieren“.\n// Ab Einheit 4 nutzt sie den Markier-Code der Seite, Einheit 1–3 bekommen hier einen eigenen. Speicher immer localStorage fa-gyn-eU-marks.\n{\nconst K='fa-gyn-e'+U+'-marks',g=i=>document.getElementById(i),eigen=!g('mkbtn');\nconst read=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},write=m=>{try{localStorage.setItem(K,JSON.stringify(m));return true}catch(e){return false}};\nconst E=(n,p,...k)=>{const e=Object.assign(document.createElement(n),p);e.append(...k);return e};\nconst norm=s=>s.replace(/\\s+/g,' ');\n// Markierungen über mehrere Absätze und Fettdruck hinweg hervorheben, ohne den Text zu verändern\nfunction hell(){\n  if(!window.Highlight||!CSS.highlights)return;const root=document.querySelector('.text'),H=new Highlight();let t='';const pos=[];\n  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;\n  while(n=w.nextNode()){if(n.parentNode.closest('script,style,#marks'))continue;for(let i=0;i<n.data.length;i++)if(!/\\s/.test(n.data[i])){t+=n.data[i];pos.push(n,i)}}\n  for(const[id,m]of Object.entries(read())){if(m.kind!=='text'||document.querySelector('mark.mk[data-id=\"'+id+'\"]'))continue;\n    const s=m.text.replace(/\\s/g,'');let i=-1;if(!s)continue;\n    const h=[...root.querySelectorAll('h2')].find(x=>x.textContent===m.sec);\n    if(h){const a=pos.findIndex((x,j)=>j%2===0&&h.contains(x));if(a>=0)i=t.indexOf(s,a/2)}\n    if(i<0)i=t.indexOf(s);if(i<0)continue;const r=document.createRange(),e=i+s.length-1;r.setStart(pos[2*i],pos[2*i+1]);r.setEnd(pos[2*e],pos[2*e+1]+1);H.add(r)}\n  CSS.highlights.set('lz',H)}\nfunction liste(){\n  if(!eigen)return;const m=read(),ids=Object.keys(m).sort((a,b)=>(m[b].at||'').localeCompare(m[a].at||''));\n  g('mklist').replaceChildren(...(ids.length?ids.map(id=>E('li',{},E('div',{},E('div',{className:'k',textContent:m[id].sec||''}),m[id].text),E('button',{type:'button',textContent:'entfernen',onclick(){const x=read();delete x[id];write(x);neu()}}))):[E('li',{},'Noch nichts markiert.')]))}\nconst neu=()=>{liste();hell()};\nif(eigen){const s=E('section',{id:'marks'},E('h2',{textContent:'★ Deine Markierungen'}),E('p',{textContent:'Wähle Text aus und tippe auf „Als wichtig markieren“.'}),E('p',{id:'mkstate'}),E('ul',{id:'mklist',className:'mklist'}));document.querySelector('.text').append(s);\n  document.querySelector('.chips')?.append(E('a',{href:'#marks',textContent:'★ Markiert'}))}\ng('mkstate').textContent='Gespeichert auf diesem Gerät. Mit dem Lernstand gehen deine Markierungen an Claude.';\nconst mb=E('button',{type:'button',textContent:'★ Als wichtig markieren'}),cb=E('button',{type:'button',textContent:'Kopieren'}),info=E('span',{}),bar=E('div',{id:'lzbar'},mb,cb,info);info.setAttribute('role','status');document.body.append(bar);\nlet txt='',roh='',sec='',ruhe=0;\nconst zeig=t=>{info.textContent=t;mb.hidden=cb.hidden=true;bar.classList.add('on');ruhe=Date.now()+1600;setTimeout(()=>{if(Date.now()>=ruhe-50){info.textContent='';bar.classList.remove('on')}},1650)};\nfunction wahl(){\n  const s=getSelection();if(Date.now()<ruhe)return;\n  const e=s&&!s.isCollapsed&&s.rangeCount&&s.anchorNode,a=e&&(e.nodeType===1?e:e.parentElement);\n  roh=e?String(s).trim():'';if(roh.length<2||a.closest('#cq,#fz,#lzbar,input,textarea')){bar.classList.remove('on');return}\n  txt=norm(roh).trim().slice(0,1500);const c=a.closest('.text section');sec=c?.querySelector('h2')?.textContent||c?.id||'';\n  mb.hidden=!c||c.id==='marks'||roh.length<3;cb.hidden=false;info.textContent='';bar.classList.add('on')}\nlet tm;document.addEventListener('selectionchange',()=>{clearTimeout(tm);tm=setTimeout(wahl,280)});\nfor(const b of[mb,cb]){b.addEventListener('mousedown',e=>e.preventDefault())}\nmb.onclick=()=>{\n  const vor=Object.keys(read()).length;\n  if(eigen){const m=read();m['t_'+Date.now()]={unit:U,at:new Date().toISOString(),kind:'text',text:txt,sec};write(m);getSelection().removeAllRanges()}\n  else{const alt=read(),t=txt;g('mkbtn').click();\n    // Die Seite kürzt auf 400 Zeichen: vollen Text daneben ablegen, der Export setzt ihn ein\n    if(t.length>400)for(const i in read())if(!alt[i])try{const l=JSON.parse(localStorage.getItem('lz-marktext'))||{};l[i]=t;localStorage.setItem('lz-marktext',JSON.stringify(l))}catch(e){}}\n  const ok=Object.keys(read()).length>vor;neu();zeig(ok?'Als wichtig gespeichert':'Speichern hat nicht geklappt')};\ncb.onclick=async()=>{let ok=false;const t=roh;try{ok=document.execCommand('copy')}catch(e){}if(!ok)for(const w of[window,parent]){try{await w.navigator.clipboard.writeText(t);ok=true;break}catch(e){}}\n  zeig(ok?'Kopiert':'Kopieren wurde vom Gerät abgelehnt')};\ng('mklist').addEventListener('click',()=>setTimeout(hell));neu();\n}\n";
+const LCSS='<style>.tw,.tbl{overflow-x:auto;max-width:100%}h1,h2,h3,p,li,figcaption,summary,button{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}.top{background:var(--pane);color:var(--ink)}.top .sub{color:var(--mute)}.chips a{color:var(--ink);border-color:var(--line)}#mkbtn,#exbtn{display:none!important}::highlight(lzs){background-color:color-mix(in srgb,#ffb020 55%,transparent)}.lzkarte{padding:16px 18px;margin:20px 0;background:var(--pane);border-radius:12px}.lzkarte p{margin:6px 0 0}.lzziel{outline:3px solid var(--pink);outline-offset:6px;border-radius:6px}::highlight(lz){background-color:color-mix(in srgb,#e3a33b 45%,transparent)}.mklist{list-style:none;padding:0}.mklist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.mklist .k{font-size:13px;color:var(--mute)}.mklist button{border:1px solid var(--line);background:none;color:inherit;font:inherit;border-radius:8px;min-height:44px;padding:6px 10px}#lzbar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));display:none;gap:4px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px;box-shadow:0 6px 20px rgba(20,10,40,.3);white-space:nowrap;user-select:none;-webkit-user-select:none}#lzbar.on{display:flex}#lzbar button{font:600 16px system-ui,sans-serif;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:8px 14px}#lzbar button+button{border-left:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:0 10px 10px 0}#lzbar [hidden]{display:none}#lzbar span:not(:empty){padding:10px 16px;font:600 16px system-ui,sans-serif}</style>',LJS="// Läuft in jeder offline geöffneten Lernseite (Einheit = U). Leiste „Als wichtig markieren / Kopieren“.\n// Ab Einheit 4 nutzt sie den Markier-Code der Seite, Einheit 1–3 bekommen hier einen eigenen. Speicher immer localStorage fa-gyn-eU-marks.\n{\nconst K='fa-gyn-e'+U+'-marks',g=i=>document.getElementById(i),eigen=!g('mkbtn');\nconst read=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},write=m=>{try{localStorage.setItem(K,JSON.stringify(m));return true}catch(e){return false}};\nconst E=(n,p,...k)=>{const e=Object.assign(document.createElement(n),p);e.append(...k);return e};\nconst norm=s=>s.replace(/\\s+/g,' ');\n// Markierungen über mehrere Absätze und Fettdruck hinweg hervorheben, ohne den Text zu verändern\nfunction hell(){\n  if(!window.Highlight||!CSS.highlights)return;const root=document.querySelector('.text'),H=new Highlight();let t='';const pos=[];\n  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;\n  while(n=w.nextNode()){if(n.parentNode.closest('script,style,#marks'))continue;for(let i=0;i<n.data.length;i++)if(!/\\s/.test(n.data[i])){t+=n.data[i];pos.push(n,i)}}\n  for(const[id,m]of Object.entries(read())){if(m.kind!=='text'||document.querySelector('mark.mk[data-id=\"'+id+'\"]'))continue;\n    const s=m.text.replace(/\\s/g,'');let i=-1;if(!s)continue;\n    const h=[...root.querySelectorAll('h2')].find(x=>x.textContent===m.sec);\n    if(h){const a=pos.findIndex((x,j)=>j%2===0&&h.contains(x));if(a>=0)i=t.indexOf(s,a/2)}\n    if(i<0)i=t.indexOf(s);if(i<0)continue;const r=document.createRange(),e=i+s.length-1;r.setStart(pos[2*i],pos[2*i+1]);r.setEnd(pos[2*e],pos[2*e+1]+1);H.add(r)}\n  CSS.highlights.set('lz',H)}\nfunction liste(){\n  if(!eigen)return;const m=read(),ids=Object.keys(m).sort((a,b)=>(m[b].at||'').localeCompare(m[a].at||''));\n  g('mklist').replaceChildren(...(ids.length?ids.map(id=>E('li',{},E('div',{},E('div',{className:'k',textContent:m[id].sec||''}),m[id].text),E('button',{type:'button',textContent:'entfernen',onclick(){const x=read();delete x[id];write(x);neu()}}))):[E('li',{},'Noch nichts markiert.')]))}\nconst neu=()=>{liste();hell()};\nif(eigen){const s=E('section',{id:'marks'},E('h2',{textContent:'★ Deine Markierungen'}),E('p',{textContent:'Wähle Text aus und tippe auf „Als wichtig markieren“.'}),E('p',{id:'mkstate'}),E('ul',{id:'mklist',className:'mklist'}));document.querySelector('.text').append(s);\n  document.querySelector('.chips')?.append(E('a',{href:'#marks',textContent:'★ Markiert'}))}\ng('mkstate').textContent='Gespeichert auf diesem Gerät. Mit dem Lernstand gehen deine Markierungen an Claude.';\nconst mb=E('button',{type:'button',textContent:'★ Als wichtig markieren'}),cb=E('button',{type:'button',textContent:'Kopieren'}),info=E('span',{}),bar=E('div',{id:'lzbar'},mb,cb,info);info.setAttribute('role','status');document.body.append(bar);\nlet txt='',roh='',sec='',ruhe=0;\nconst zeig=t=>{info.textContent=t;mb.hidden=cb.hidden=true;bar.classList.add('on');ruhe=Date.now()+1600;setTimeout(()=>{if(Date.now()>=ruhe-50){info.textContent='';bar.classList.remove('on')}},1650)};\nfunction wahl(){\n  const s=getSelection();if(Date.now()<ruhe)return;\n  const e=s&&!s.isCollapsed&&s.rangeCount&&s.anchorNode,a=e&&(e.nodeType===1?e:e.parentElement);\n  roh=e?String(s).trim():'';if(roh.length<2||a.closest('#cq,#fz,#lzbar,input,textarea')){bar.classList.remove('on');return}\n  txt=norm(roh).trim().slice(0,1500);const c=a.closest('.text section');sec=c?.querySelector('h2')?.textContent||c?.id||'';\n  mb.hidden=!c||c.id==='marks'||roh.length<3;cb.hidden=false;info.textContent='';bar.classList.add('on')}\nlet tm;document.addEventListener('selectionchange',()=>{clearTimeout(tm);tm=setTimeout(wahl,280)});\nfor(const b of[mb,cb]){b.addEventListener('mousedown',e=>e.preventDefault())}\nmb.onclick=()=>{\n  const vor=Object.keys(read()).length;\n  if(eigen){const m=read();m['t_'+Date.now()]={unit:U,at:new Date().toISOString(),kind:'text',text:txt,sec};write(m);getSelection().removeAllRanges()}\n  else{const alt=read(),t=txt;g('mkbtn').click();\n    // Die Seite kürzt auf 400 Zeichen: vollen Text daneben ablegen, der Export setzt ihn ein\n    if(t.length>400)for(const i in read())if(!alt[i])try{const l=JSON.parse(localStorage.getItem('lz-marktext'))||{};l[i]=t;localStorage.setItem('lz-marktext',JSON.stringify(l))}catch(e){}}\n  const ok=Object.keys(read()).length>vor;neu();zeig(ok?'Als wichtig gespeichert':'Speichern hat nicht geklappt')};\ncb.onclick=async()=>{let ok=false;const t=roh;try{ok=document.execCommand('copy')}catch(e){}if(!ok)for(const w of[window,parent]){try{await w.navigator.clipboard.writeText(t);ok=true;break}catch(e){}}\n  zeig(ok?'Kopiert':'Kopieren wurde vom Gerät abgelehnt')};\ng('mklist').addEventListener('click',()=>setTimeout(hell));neu();\n// Aus der Suche geöffnet: zur Fundstelle springen, Absatz umranden, Suchwörter hervorheben\nif(ZIEL){const z=ZIEL,los=()=>{\n  let e=null;const B=BLK(document.body);\n  if(z.g){const b=document.querySelector('.g[data-g=\"'+z.g+'\"]');if(b){b.scrollIntoView({block:'center'});setTimeout(()=>b.click(),60);e=b.closest('p,li,tr,div')}}\n  else if(z.k){const t=B.map(([x,s])=>[x,kern(s)]).filter(x=>x[1].includes(z.k)).sort((a,b)=>a[1].length-b[1].length)[0];e=t&&t[0]}\n  if(!e&&z.t){e=E('div',{className:'lzkarte'},E('b',{textContent:z.art==='ka'?'Trainer-Karte':'Begriffserklärung'}),E('p',{textContent:z.t}));const o=document.querySelector('.text')||document.body;o.prepend(e)} // steht nur im Trainer oder im Popup: als Kasten über dem Text zeigen\n  if(!e)e=z.id&&g(z.id);if(!e)return;\n  for(let d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;\n  const feld=z.art==='qa'?e.closest('details')||e:e;\n  if(feld.tagName!=='SECTION'){feld.classList.add('lzziel')}\n  if(window.Highlight&&CSS.highlights){const H=new Highlight(),w=document.createTreeWalker(feld.closest('section')||feld,4);let n;while(n=w.nextNode()){if(n.parentNode.closest('script,style'))continue;const f=falte(n.data);for(const a of z.w)for(let i=wo(f,a);i>=0;i=wo(f,a,i+a.s.length)){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+a.s.length);H.add(r)}}CSS.highlights.set('lzs',H)}\n  if(!z.g||e.className.includes('lzkarte')){const h=()=>feld.scrollIntoView({block:feld.offsetHeight>innerHeight*.6?'start':'center',behavior:'instant'});h();document.fonts?.ready.then(()=>setTimeout(h,50))}};\n  requestAnimationFrame(()=>setTimeout(los,30))}\n}\n";
 // ---------- Markierungen ----------
 // Je Einheit in localStorage fa-gyn-eN-marks {id:{unit,at,kind:text|card|frage,text,sec,key}}, gleiche Form wie „marks“ der Lernseiten.
 // Export: marks/eNN_<gerät> {nr,dev,marks,at} ersetzt immer den ganzen Stand dieses Geräts, daher keine Dopplungen und Entferntes verschwindet.
@@ -169,8 +171,8 @@ const has=t=>OFF?!!lekt[t.id]:!!safe(t.url);
 function link(e,t,hash){
   if(OFF){e.href='#';e.onclick=v=>{v.preventDefault();lesson(t,hash)}}
   else{e.href=safe(t.url)+hash;e.target='_blank';e.rel='noopener'}return e}
-function lesson(t,hash){
-  const u=URL.createObjectURL(new Blob([lekt[t.id].replaceAll('split("§")','split(/(?<=\\S)§/)').replaceAll('m.includes("§")','/\\S§/.test(m)').replace(/<html[^>]*>/,'<html lang="de" data-theme="'+mode()+'">').replace('</head>',()=>LCSS+'</head>').replace(/<\/body>(?![\s\S]*<\/body>)|$/,m=>'<script>{const U='+t.nr+';'+LJS+'}</'+'script>'+m)],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
+function lesson(t,hash,ziel){
+  const u=URL.createObjectURL(new Blob([lekt[t.id].replaceAll('split("§")','split(/(?<=\\S)§/)').replaceAll('m.includes("§")','/\\S§/.test(m)').replace(/<html[^>]*>/,'<html lang="de" data-theme="'+mode()+'">').replace('</head>',()=>LCSS+'</head>').replace(/<\/body>(?![\s\S]*<\/body>)|$/,m=>'<script>{const U='+t.nr+',ZIEL='+JSON.stringify(ziel||null).replace(/</g,'\\u003c')+',falte='+falte+',kern='+kern+',wz='+wz+';'+wo+BLK+';'+LJS+'}</'+'script>'+m)],{type:'text/html'})),fr=el('iframe');fr.title=t.thema;fr.src=u+hash;
   const box=el('div');box.id='less';const mb=btn('alt mo','',()=>setMode());box.append(el('div','lb',btn('go','Zurück zur Übersicht',()=>{box.remove();URL.revokeObjectURL(u);sync()}),mb),fr);document.body.append(box);drawMode()}
 function row(t){
   const d=isDone(t),u=has(t),li=el('li',d?'done':u?'ready':'open'),b=el('div'),a=el(u?'a':'span','t',t.thema);
@@ -184,11 +186,11 @@ function row(t){
   return li}
 function draw(){
   if(!tage||!rstatus)return;
-  const foc=document.activeElement?.id,q=$('q').value.trim().toLowerCase();
+  const foc=document.activeElement?.id,q=$('q').value.trim().toLowerCase(),sT=q.length>1?zerlege(q):[];
   const done=tage.filter(isDone).length,ready=tage.filter(t=>!isDone(t)&&has(t));
   $('nd').textContent=done+' von '+tage.length;$('nr').textContent=ready.length;$('fill').style.width=(tage.length?done/tage.length*100:0)+'%';
   $('next').hidden=!ready[0];if(ready[0]){$('nt').textContent='Als Nächstes: Einheit '+ready[0].nr+', '+ready[0].thema;link($('na'),ready[0],'')}
-  const show=tage.filter(t=>(f==='all'||(f==='done')===isDone(t)&&(f!=='ready'||has(t)))&&(!q||(t.nr+' '+t.thema).toLowerCase().includes(q)));
+  const show=tage.filter(t=>(f==='all'||(f==='done')===isDone(t)&&(f!=='ready'||has(t)))&&(!q||(t.nr+' '+t.thema).toLowerCase().includes(q)||(sT.length&&sT.every(x=>x.alt.some(a=>wo(falte(t.thema),a)>=0)))));
   const g=new Map();for(const t of show){const k=t.datum.slice(0,7);g.has(k)?g.get(k).push(t):g.set(k,[t])}
   const out=[];
   for(const[k,v]of g){
@@ -198,10 +200,186 @@ function draw(){
     o.append(...v.map(row));s.append(h,o);out.push(s)}
   if(!OFF&&extra.length&&f==='all'&&!q){const o=el('ol');
     o.append(...extra.map(x=>{const a=el('a','t',x.titel);a.href=safe(x.url);a.target='_blank';a.rel='noopener';return el('li','',el('span','nr','+'),a)}));out.push(el('section','',el('h2','','Gemischte Trainer'),o))}
-  if(!out.length)out.push(el('p','m','Keine Lerntage gefunden.'));
+  if(!out.length&&!q)out.push(el('p','m','Keine Lerntage gefunden.'));
   $('list').replaceChildren(...out);
   if(foc?.startsWith('c-'))$(foc)?.focus()}
-$('q').oninput=draw;
+// ---------- Volltextsuche in den Lernkarten ----------
+// Index entsteht beim ersten Suchen im Speicher aus den Lernseiten (offline: Paket, online: lektionen/eNN.txt).
+// falte: Kleinschreibung ohne Umlaute, längengleich, damit Fundstellen im Originaltext stimmen. BLK und falte laufen auch in der Lernseite (Sprungziel).
+const falte=s=>s.toLowerCase().replace(/[äöüßéèêáàóíúçñ‐‑–—\u00a0]/g,c=>'aouseeeaaoiucn---- '['äöüßéèêáàóíúçñ‐‑–—\u00a0'.indexOf(c)]);
+const kern=s=>falte(s).replace(/[^a-z0-9]/g,'');
+function BLK(root){
+  const T='p,li,tr,h2,h3,h4,h5,figcaption,div,dt,dd,summary,svg',m=new Map(),w=root.ownerDocument.createTreeWalker(root,4);let n,z=null;
+  while(n=w.nextNode()){const p=n.parentElement;if(!n.data.trim()||p.closest('script,style,button:not(.g),#marks'))continue;
+    const b=p.closest(T);if(!root.contains(b))continue;const c=p.closest('td,th,text'),o=m.get(b);
+    m.set(b,o===undefined?n.data:o+(c!==z?' · ':'')+n.data);z=c}
+  return[...m].map(([e,t])=>[e,t.replace(/\s+/g,' ').trim()]).filter(x=>x[1])}
+// Gleichbedeutende Begriffe: Wer einen eingibt, findet auch die anderen. * = nur als ganzes Wort (Abkürzungen)
+const SYN=`plazentaablosung|plazentalosung|losung der plazenta|ablosung der plazenta|abruptio|abruption
+pap*|pap-abstrich|munchner nomenklatur|munchener nomenklatur
+schwangerschaftsdiabetes|gestationsdiabetes|gdm*
+extrauteringraviditat|extrauterinschwangerschaft|eileiterschwangerschaft|tubargraviditat|eug*
+fehlgeburt|abort
+totgeburt|intrauteriner fruchttod|iuft*
+wachstumsrestriktion|wachstumsretardierung|fgr*|iugr*
+vorzeitiger blasensprung|pprom*|prom*
+blutung nach der geburt|postpartale blutung|postpartale hamorrhagie|pph*|uterusatonie|atonie
+zwillingstransfusionssyndrom|fetofetales transfusionssyndrom|ffts*|ttts*
+praeklampsie|preeklampsie
+schwangerschaftshypertonie|gestationshypertonie
+blasenmole|trophoblasterkrankung
+gebarmutterhalskrebs|zervixkarzinom
+gebarmutterkrebs|endometriumkarzinom|korpuskarzinom
+eierstockkrebs|ovarialkarzinom
+brustkrebs|mammakarzinom
+scheidenkrebs|vaginalkarzinom
+wechseljahre|klimakterium|perimenopause|menopause
+hormonersatztherapie|hormonersatz|hormontherapie|mht*|hrt*
+myom|leiomyom
+gebarmutterentfernung|hysterektomie
+kaiserschnitt|sectio
+dammriss|dammverletzung
+schulterdystokie|mcroberts
+wassergeburt|geburt im wasser
+senkung|prolaps|deszensus|descensus
+blasenentzundung|zystitis|harnwegsinfekt|harnwegsinfektion|hwi*
+eierstockentzundung|adnexitis|pid*
+pille|orale kontrazeptiva|orales kontrazeptivum|koc*|kok*
+pille danach|notfallkontrazeption|postkoitale kontrazeption
+spirale|intrauterinpessar|iup*|ius*
+polyzystisches ovarsyndrom|polyzystisches ovarialsyndrom|pcos*|pco*
+bakterielle vaginose|aminkolpitis|bv*
+scheidenpilz|vulvovaginalkandidose|candida|candidose
+feigwarzen|kondylome|condylomata
+tripper|gonorrho
+lues|syphilis
+ringelroteln|parvovirus
+windpocken|varizellen
+zytomegalie|cmv*
+b-streptokokken|streptokokken der gruppe b|gbs*
+rhesusprophylaxe|anti-d
+kunstliche befruchtung|ivf*|icsi*
+schwangerschaftsabbruch|interruptio
+pranataldiagnostik|pnd*
+nackentransparenz|nackenfalte|nt*
+fruchtwasseruntersuchung|amniozentese
+chorionzottenbiopsie|chorionbiopsie|cvs*
+oligohydramnion|anhydramnion
+beckenendlage|bel*
+borderlinetumor|borderline-tumor|bot*
+adrenogenitales syndrom|ags*
+thrombose|thromboembolie|tvt*
+muttermilch|stillen|laktation
+brustentzundung|mastitis
+wehenhemmung|tokolyse
+lungenreife|rds-prophylaxe
+oxytocin|syntocinon`.split('\n').map(z=>z.split('|').map(x=>x.endsWith('*')?{s:x.slice(0,-1),g:1}:{s:x}));
+
+let IX=null,VOK=null,ixLauf=null;
+const pause=()=>new Promise(r=>setTimeout(r));
+const nurHTML=h=>h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi,'').replace(/<(?:link|img)\b[^>]*>/gi,'');
+const klar=s=>s.replace(/<\/?[a-z][^>]*>/gi,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+function indiziere(t,h){
+  const D=new DOMParser().parseFromString(nurHTML(h),'text/html'),aus=[];
+  const S=(titel,id,b,art)=>{b=b.map(([x,z])=>({t:x,f:falte(x),z}));if(b.length)aus.push({u:t,titel,ft:falte(titel),id,b,art})};
+  let letzte='';
+  for(const s of D.querySelectorAll('.text section')){const h2=s.querySelector('h2'),titel=(h2?.textContent||'').trim();if(s.id)letzte=s.id;
+    if(/^(★|Quellen$)/.test(titel)||s.id==='marks')continue;
+    S(titel||t.thema,s.id||letzte,BLK(s).filter(([e,x])=>e!==h2&&!/sinngemäß wiedergegeben\.?$|^Quellen?:/.test(x.slice(0,200))).map(([,x])=>[x,{k:kern(x).slice(0,70)}]))}
+  const J=x=>{try{return JSON.parse('['+x+']')}catch(e){return null}},str='"(?:[^"\\\\]|\\\\.)*"';
+  // Prüfungsfragen und Begriffserklärungen stehen als Daten im Skript der Seite
+  const teil=(a,z)=>{const i=h.indexOf(a);if(i<0)return'';const x=h.slice(i+a.length),e=x.search(z);return e<0?'':x.slice(0,e+1)};
+  const qa=[];for(const m of teil('const QA=[',/\]\s*\];/).matchAll(RegExp('\\[\\s*('+str+'\\s*,\\s*'+str+')','g'))){const x=J(m[1]);if(x){const q=klar(x[0]);qa.push([q+' – '+klar(x[1]),{k:kern(q).slice(0,34)}])}}
+  S('Prüfungsfragen','fragen',qa,'qa');
+  const gl=[];for(const m of teil('const GL={',/\]\s*,?\s*\};/).matchAll(RegExp('([\\w$]+|"[^"]+")\\s*:\\s*\\[\\s*('+str+'(?:\\s*,\\s*'+str+')*)','g'))){const x=J(m[2]);if(x)gl.push([x.map(klar).join('. ').replace(/\.\. /g,'. '),{g:m[1].replace(/"/g,'')}])}
+  S('Begriffserklärungen','',gl,'gl');
+  const alle=new Set(aus.flatMap(s=>s.b.map(b=>kern(b.t))));
+  const ka=(fragen[t.id]?.items||[]).map(i=>[i.a+': '+i.b+(i.e?' ('+i.e+')':''),{k:kern(i.a+i.b).slice(0,70)}]).filter(x=>!alle.has(kern(x[0])));
+  S('Trainer-Karten','trainer',ka,'ka');return aus}
+// Baut den Index stückweise, damit die Eingabe nicht hängt. schritt(n, gesamt) meldet den Fortschritt.
+function baueIndex(schritt){
+  return ixLauf??=(async()=>{const T=tage.filter(has),neu=[];let n=0,fehlt=0;
+    const eins=async t=>{let h=lekt[t.id];if(!h&&!OFF){try{const r=await fetch('lektionen/'+t.id+'.txt');h=r.ok?await r.text():''}catch(e){h=''}}
+      if(h)neu.push(...indiziere(t,h));else fehlt++;schritt(++n,T.length);await pause()};
+    const q=[...T];await Promise.all(Array.from({length:OFF?1:6},async()=>{while(q.length)await eins(q.shift())}));
+    neu.sort((a,b)=>a.u.nr-b.u.nr);const v=new Map();for(const s of neu)for(const b of s.b)for(const w of b.f.match(/[a-z0-9]{3,}/g)||[])v.set(w,(v.get(w)||0)+1);
+    VOK=v;IX=neu;if(fehlt)ixLauf=null;return fehlt})().catch(e=>{ixLauf=null;throw e})}
+const neuerIndex=()=>{IX=VOK=ixLauf=null};
+
+const wz=c=>c!==undefined&&/[a-z0-9]/.test(c);
+// Position eines Suchworts: kurze Wörter nur am Wortanfang, Abkürzungen nur als ganzes Wort
+function wo(f,a,ab=0){for(let i=f.indexOf(a.s,ab);i>=0;i=f.indexOf(a.s,i+1)){const v=wz(f[i-1]),n=wz(f[i+a.s.length]);if(a.g?!v&&!n:a.s.length<=4?!v:true)return i}return-1}
+const stamm=w=>w.length>6?w.replace(/(en|er|es|em|e|n|s)$/,''):w;
+function zerlege(q){
+  let f=' '+falte(q).replace(/[^a-z0-9%<>.,+-]+/g,' ').replace(/\s*-\s*/g,'-').trim()+' ';const T=[];
+  const gl=x=>x.replace(/[- ]/g,'');
+  // Synonyme zuerst, auch wenn sie mit Bindestrich oder getrennt geschrieben sind
+  const W=f.trim().split(' ').flatMap(w=>/(^|-).{1,2}(-|$)/.test(w)?[w]:w.split('-')).filter(Boolean),frei=W.map(()=>true);
+  for(let n=Math.min(4,W.length);n>0;n--)for(let i=0;i+n<=W.length;i++){if(!frei.slice(i,i+n).every(Boolean))continue;
+    const s=gl(W.slice(i,i+n).join('')),z=SYN.find(z=>z.some(a=>gl(a.s)===s||(s.length>7&&stamm(gl(a.s))===stamm(s))));
+    if(z){T.push({q:W.slice(i,i+n).join(' '),alt:[{s:W.slice(i,i+n).join(' '),g:s.length<4?1:0},...z.map(a=>({...a,s:a.g?a.s:stamm(a.s)}))]});frei.fill(false,i,i+n)}}
+  W.forEach((w,i)=>{w=w.replace(/^[.,+]+|[.,+]+$/g,'');if(frei[i]&&w&&!(W.length>1&&/^(der|die|das|und|oder|in|im|bei|mit|von|vom|zu|zur|zum|des|dem|den|ein|eine|einer|was|ist|wie|am|an|auf|fur|nach)$/.test(w)))T.push({q:w,alt:[{s:stamm(w)}]})});
+  return T}
+const abst=(a,b,max)=>{if(Math.abs(a.length-b.length)>max)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const r=[i];for(let j=1;j<=b.length;j++)r[j]=Math.min(r[j-1]+1,p[j]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=r}return p[b.length]};
+// Wort kommt nirgends vor: Zusammensetzung teilen oder ähnliche Wörter suchen
+function rette(T){
+  const da=s=>{for(const w of VOK.keys())if(w.startsWith(s))return true;return false},neu=[],aehn=[];let geaendert=false;
+  for(const t of T){const w=t.q.replace(/ /g,'');if(t.alt.length>1||t.alt.some(a=>IX.some(s=>wo(s.ft,a)>=0||s.b.some(b=>wo(b.f,a)>=0)))){neu.push(t);continue}
+    const nah=d=>{const k=[];for(const[v,n]of VOK){const x=abst(w,v,d);if(x<=d)k.push([x,-n,v])}return k.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,3).map(x=>x[2])};
+    const nimm=v=>{neu.push({q:w,alt:v.map(s=>({s}))});aehn.push(v[0]);geaendert=true};
+    let v=w.length>3?nah(1):[];if(v.length){nimm(v);continue}
+    let ok=null;if(w.length>8)for(let i=w.length-4;i>=4&&!ok;i--){const a=stamm(w.slice(0,i)),b=stamm(w.slice(i));if(da(a)&&da(b))ok=[{q:a,alt:[{s:a}]},{q:b,alt:[{s:b}]}]}
+    if(ok){neu.push(...ok);geaendert=true;continue}
+    v=w.length>8?nah(2):[];if(v.length)nimm(v);else neu.push(t)}
+  return{T:neu,geaendert,aehn}}
+function finde(T,q){
+  const ph=falte(q).trim(),R=[];
+  for(const s of IX){const ut=falte(s.u.thema);let titel=0,rahmen=new Set();
+    T.forEach((t,i)=>{if(t.alt.some(a=>wo(s.ft,a)>=0)){titel++;rahmen.add(i)}else if(t.alt.some(a=>wo(ut,a)>=0))rahmen.add(i)});
+    const tr=[];const gesamt=new Set(rahmen);
+    for(const b of s.b){let n=0,p=0,o=[];T.forEach((t,i)=>{let best=0;for(const[j,a]of t.alt.entries()){const x=wo(b.f,a);if(x<0)continue;o.push(i);const v=(wz(b.f[x-1])?0:2)+(wz(b.f[x+a.s.length])?0:1)+(j===0?2:0);best=Math.max(best,1+v)}if(best){n++;p+=best}});
+      if(!n)continue;for(const i of o)gesamt.add(i);
+      const voll=new Set([...o,...rahmen]).size===T.length;
+      if(ph.length>3&&b.f.includes(ph))p+=6;if(b.t.length<260)p+=1;if(b.f.length<30)p-=2;tr.push({b,p:p+n*6+(voll?10:0),n,voll})}
+    if(gesamt.size<T.length||(!tr.length&&!titel))continue;
+    tr.sort((a,b)=>b.p-a.p);const voll=tr.filter(x=>x.voll);
+    let p=(tr[0]?.p||0)+titel*9+(voll.length?8:0)+Math.min(6,2*Math.log2(1+tr.length));
+    p+=[...rahmen].length*3;p*={qa:.75,ka:.7,gl:.9}[s.art]||1;if(/^(Quellenlage|Wiederholung)/.test(s.titel))p*=.6;
+    R.push({s,p,tr:tr.length?tr:[{b:s.b[0],p:0}],voll:voll.length})}
+  return R.sort((a,b)=>b.p-a.p)}
+// Stellen im Text hervorheben und lange Absätze um die Fundstelle herum kürzen
+function schnipsel(b,T){
+  const m=[];for(const t of T)for(const a of t.alt)for(let i=wo(b.f,a),n=0;i>=0&&n<12;i=wo(b.f,a,i+a.s.length),n++)m.push([i,i+a.s.length]);
+  m.sort((x,y)=>x[0]-y[0]);let von=0,bis=b.t.length;
+  if(bis>300){von=Math.max(0,(m[0]?.[0]||0)-90);if(von){const l=b.t.indexOf(' ',von);if(l>0&&l<von+30)von=l+1}bis=Math.min(b.t.length,von+300);if(bis<b.t.length){const l=b.t.lastIndexOf(' ',bis);if(l>von+200)bis=l}}
+  const e=el('span','sn');let p=von;if(von)e.append('… ');
+  for(let[x,y]of m){x=Math.max(x,p);y=Math.min(y,bis);if(y<=x)continue;e.append(b.t.slice(p,x),el('mark','',b.t.slice(x,y)));p=y}
+  e.append(b.t.slice(p,bis)+(bis<b.t.length?' …':''));return e}
+let sNr=0,sMehr=12;
+async function suche(){
+  const q=$('q').value.trim(),nr=++sNr,V=$('treffer');if(falte(q).replace(/[^a-z0-9]/g,'').length<2||!tage?.some(has)){V.replaceChildren();return}
+  if(!IX){const o=el('p','m','Lernkarten werden durchsucht …');o.setAttribute('role','status');V.replaceChildren(o);
+    try{await baueIndex((n,g)=>{const p=$('treffer').querySelector('p.m');if(p&&!IX)p.textContent='Lernkarten werden durchsucht … '+n+' von '+g})}
+    catch(e){if(nr===sNr)o.textContent='Die Suche hat nicht geklappt: '+(e.message||'');return}
+    if(nr!==sNr)return}
+  let T=zerlege(q),aehn=[];if(!T.length){V.replaceChildren();return}
+  let R=finde(T,q),info='';
+  if(!R.length){const r=rette(T);if(r.geaendert){R=finde(r.T,q);if(R.length){T=r.T;if(r.aehn.length)info='Kein genauer Treffer. Gesucht wurde stattdessen nach „'+r.aehn.join(' ')+'“.'}}}
+  if(!R.length&&T.length>1){const e=T.map((t,i)=>finde([t],t.q)).flat(),g=new Map();for(const x of e){const o=g.get(x.s);if(o){o.p+=x.p}else g.set(x.s,x)}R=[...g.values()].sort((a,b)=>b.p-a.p).slice(0,20);if(R.length)info='Keine Stelle enthält alle Wörter. Hier sind Stellen mit einem Teil davon.'}
+  const L=el('ol','tref');
+  const zeile=r=>{const s=r.s,li=el('li'),k=el('div'),w=T.flatMap(t=>t.alt);
+    const ab=r.tr.filter((x,i)=>i===0||(i<3&&(r.voll?x.voll:true)));
+    k.append(el('span','m','Einheit '+s.u.nr+' · '+s.u.thema),el('b','',s.titel),...ab.map(x=>{const h=s.art==='gl'?'':s.id?'#'+s.id:'';
+      const a=link(el('a','fund',schnipsel(x.b,T)),s.u,h);if(OFF)a.onclick=v=>{v.preventDefault();lesson(s.u,'',{...x.b.z,art:s.art||'',id:s.id,w,t:s.art==='ka'||s.art==='gl'?x.b.t:''})};return a}));
+    const rest=r.tr.length-ab.length;if(rest>0)k.append(el('span','m','und '+rest+' weitere '+(rest===1?'Stelle':'Stellen')+' in diesem Abschnitt'));
+    li.append(k);return li};
+  L.append(...R.slice(0,sMehr).map(zeile));
+  V.replaceChildren(el('h2','','In den Lernkarten',el('span','sub',R.length?R.length+(R.length===1?' Abschnitt':' Abschnitte'):'')),
+    ...(info?[el('p','m',info)]:[]),
+    R.length?L:el('p','m','Nichts gefunden. Versuche ein kürzeres oder anderes Wort.'),
+    ...(R.length>sMehr?[btn('alt','Weitere Abschnitte zeigen',()=>{sMehr+=20;suche()})]:[]))}
+let sTm;$('q').oninput=()=>{sMehr=12;draw();clearTimeout(sTm);sTm=setTimeout(suche,220)};
+$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur()}};
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{f=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 
 // ---------- Fragen laden ----------
@@ -419,7 +597,7 @@ if(TRANSFER&&!OFF){$('transfer').hidden=false;
 // ---------- Start ----------
 if(OFF){(async()=>{
   const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('lernzentrale',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
-  const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;layers=p.stand;lekt=p.lektionen;faelle=p.faelle||{};fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen();fallView()};
+  const use=p=>{exam=p.exam||'';drawExam();tage=p.tage;rstatus=p.status;neuerIndex();layers=p.stand;lekt=p.lektionen;faelle=p.faelle||{};fragen={};RES=null;for(const u in p.fragen)prep(u,p.fragen[u]);msg('');draw();loadFragen();fallView()};
   navigator.storage?.persist?.();
   const had=navigator.serviceWorker?.controller,start=Date.now();navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&Date.now()-start<15000)location.reload()});navigator.serviceWorker?.register('sw.js').catch(()=>msg('Der Start ohne Internet konnte hier nicht eingerichtet werden.'));
   $('transfer').hidden=false;const o=el('p','m');
